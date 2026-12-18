@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   LayoutDashboard,
   Building2,
@@ -11,11 +12,13 @@ import {
   Trash2,
   Edit3,
   ScanLine,
+  Users,
+  CheckCircle2,
 } from 'lucide-react';
 import DashboardLayout from '../layouts/DashboardLayout';
 import AlertBanner from '../components/AlertBanner';
 import StatusBadge from '../components/StatusBadge';
-import LoadingSpinner from '../components/LoadingSpinner';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
 import api, { extractErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -186,7 +189,7 @@ export default function OrganiserDashboard() {
       await api.post(`/events/${posterTargetEventId}/poster`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      setNotice({ type: 'success', text: 'Event poster uploaded to server disk.' });
+      setNotice({ type: 'success', text: 'Event poster uploaded successfully.' });
       setPosterFile(null);
       await loadOrganiserData();
     } catch (err) {
@@ -246,11 +249,14 @@ export default function OrganiserDashboard() {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      setNotice({ type: 'success', text: 'Attendee CSV downloaded via stream pipeline.' });
+      setNotice({ type: 'success', text: 'Attendee CSV downloaded.' });
     } catch (err) {
-      setNotice({ type: 'error', text: extractErrorMessage(err, 'Failed to stream attendee CSV.') });
+      setNotice({ type: 'error', text: extractErrorMessage(err, 'Failed to export attendee CSV.') });
     }
   }
+
+  const totalSeatsLeft = events.reduce((acc, ev) => acc + Number(ev.seatsLeft || 0), 0);
+  const checkedInTotal = registrations.filter((r) => r.checkedIn).length;
 
   return (
     <DashboardLayout
@@ -263,31 +269,52 @@ export default function OrganiserDashboard() {
       <AlertBanner type={notice.type} message={notice.text} onClose={() => setNotice({ type: '', text: '' })} />
 
       {loading ? (
-        <LoadingSpinner label="Loading organiser dashboard..." />
+        <DashboardSkeleton />
       ) : (
-        <>
+        <motion.div
+          key={tab}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22 }}
+        >
           {tab === 'overview' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div className="grid grid-3">
-                <div className="card">
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>My Clubs</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{clubs.length}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+              <div className="grid grid-4">
+                <div className="stat-card">
+                  <div>
+                    <div className="stat-label">Total Events</div>
+                    <div className="stat-value" style={{ color: 'var(--primary)' }}>{events.length}</div>
+                  </div>
+                  <span className="brand-icon-soft"><CalendarPlus size={20} /></span>
                 </div>
-                <div className="card">
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>My Events</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--primary)' }}>{events.length}</div>
+                <div className="stat-card">
+                  <div>
+                    <div className="stat-label">Total Registrations</div>
+                    <div className="stat-value">{registrations.length}</div>
+                  </div>
+                  <span className="brand-icon-soft"><Ticket size={20} /></span>
                 </div>
-                <div className="card">
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>Event Registrations</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--success-text)' }}>{registrations.length}</div>
+                <div className="stat-card">
+                  <div>
+                    <div className="stat-label">Available Seats</div>
+                    <div className="stat-value">{totalSeatsLeft}</div>
+                  </div>
+                  <span className="brand-icon-soft"><Users size={20} /></span>
+                </div>
+                <div className="stat-card">
+                  <div>
+                    <div className="stat-label">Checked In</div>
+                    <div className="stat-value" style={{ color: 'var(--success-text)' }}>{checkedInTotal}</div>
+                  </div>
+                  <span className="brand-icon-soft"><CheckCircle2 size={20} /></span>
                 </div>
               </div>
 
-              <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+              <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Gate Check-in Station</h2>
+                  <h2 style={{ margin: 0, fontSize: '1.12rem' }}>Gate Check-in Station</h2>
                   <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                    Verify student ticket codes live at the event entrance.
+                    Verify student ticket codes live at your event entrance.
                   </p>
                 </div>
                 <Link to="/check-in" className="btn btn-primary">
@@ -418,7 +445,7 @@ export default function OrganiserDashboard() {
                 <form className="card" onSubmit={handleUploadPoster}>
                   <h2 style={{ margin: '0 0 14px', fontSize: '1.15rem' }}>Upload Event Poster</h2>
                   <p style={{ margin: '0 0 14px', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                    Stores validated JPEG, PNG, or WEBP posters (max 2 MB) on disk using <code>fs/promises</code>.
+                    Upload a JPEG, PNG, or WEBP event poster (maximum 2 MB).
                   </p>
                   <div className="form-group">
                     <label className="form-label">Target Event</label>
@@ -561,10 +588,10 @@ export default function OrganiserDashboard() {
                 <div>
                   <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Event Registrations &amp; CSV Export</h2>
                   <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                    Streams attendee records directly through a Node.js Transform pipeline.
+                    Download printable attendee rosters directly as CSV.
                   </p>
                 </div>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                   <select className="form-control" style={{ width: 'auto' }} value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)}>
                     {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
                   </select>
@@ -611,15 +638,15 @@ export default function OrganiserDashboard() {
               </div>
               {checkInStats && (
                 <div className="grid grid-4">
-                  <div className="card"><div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Confirmed</div><div style={{ fontSize: '1.7rem', fontWeight: 700 }}>{checkInStats.totalConfirmed}</div></div>
-                  <div className="card"><div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Checked In</div><div style={{ fontSize: '1.7rem', fontWeight: 700, color: 'var(--success-text)' }}>{checkInStats.totalCheckedIn}</div></div>
-                  <div className="card"><div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Pending</div><div style={{ fontSize: '1.7rem', fontWeight: 700 }}>{checkInStats.pendingCheckIn}</div></div>
-                  <div className="card"><div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Turnout Rate</div><div style={{ fontSize: '1.7rem', fontWeight: 700, color: 'var(--primary)' }}>{checkInStats.checkInRate}%</div></div>
+                  <div className="stat-card"><div><div className="stat-label">Confirmed</div><div className="stat-value">{checkInStats.totalConfirmed}</div></div><span className="brand-icon-soft"><Ticket size={18} /></span></div>
+                  <div className="stat-card"><div><div className="stat-label">Checked In</div><div className="stat-value" style={{ color: 'var(--success-text)' }}>{checkInStats.totalCheckedIn}</div></div><span className="brand-icon-soft"><CheckCircle2 size={18} /></span></div>
+                  <div className="stat-card"><div><div className="stat-label">Pending</div><div className="stat-value">{checkInStats.pendingCheckIn}</div></div><span className="brand-icon-soft"><Users size={18} /></span></div>
+                  <div className="stat-card"><div><div className="stat-label">Turnout Rate</div><div className="stat-value" style={{ color: 'var(--primary)' }}>{checkInStats.checkInRate}%</div></div><span className="brand-icon-soft"><BarChart3 size={18} /></span></div>
                 </div>
               )}
             </div>
           )}
-        </>
+        </motion.div>
       )}
     </DashboardLayout>
   );

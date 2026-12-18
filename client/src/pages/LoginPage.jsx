@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Mail, Lock, Eye, EyeOff, LogIn, Ticket } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import AlertBanner from '../components/AlertBanner';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +14,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -42,50 +45,85 @@ export default function LoginPage() {
 
   return (
     <PublicLayout>
-      <div className="container" style={{ maxWidth: 460, padding: '48px 20px' }}>
-        <div className="card" style={{ padding: 28 }}>
-          <h1 style={{ margin: '0 0 6px', fontSize: '1.5rem' }}>Welcome Back</h1>
-          <p style={{ margin: '0 0 20px', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-            Sign in to access events, tickets, and your role dashboard.
-          </p>
+      <div className="container" style={{ maxWidth: 470, padding: '52px 20px' }}>
+        <motion.div
+          className="card-elevated"
+          style={{ padding: 30 }}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32 }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+            <span className="brand-icon-soft">
+              <Ticket size={20} />
+            </span>
+            <div>
+              <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Welcome Back</h1>
+              <p style={{ margin: '2px 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                Sign in to manage events and view your passes.
+              </p>
+            </div>
+          </div>
 
           <AlertBanner type="error" message={error} onClose={() => setError('')} />
 
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label className="form-label" htmlFor="login-email">Email Address</label>
-              <input
-                id="login-email"
-                type="email"
-                className="form-control"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@college.edu"
-                required
-              />
+              <div className="input-with-icon">
+                <span className="input-icon-left"><Mail size={16} /></span>
+                <input
+                  id="login-email"
+                  type="email"
+                  className="form-control"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@college.edu"
+                  required
+                />
+              </div>
             </div>
 
             <div className="form-group">
               <label className="form-label" htmlFor="login-password">Password</label>
-              <input
-                id="login-password"
-                type="password"
-                className="form-control"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                required
-              />
+              <div className="input-with-icon">
+                <span className="input-icon-left"><Lock size={16} /></span>
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="form-control"
+                  style={{ paddingRight: 40 }}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="input-toggle-right"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
             </div>
 
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
-              {submitting ? 'Signing in...' : 'Login'}
-            </button>
+            <motion.button
+              type="submit"
+              className="btn btn-primary"
+              style={{ width: '100%' }}
+              disabled={submitting}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.99 }}
+            >
+              <LogIn size={17} /> {submitting ? 'Signing in...' : 'Sign In'}
+            </motion.button>
           </form>
 
-          <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
+          <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
             <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>
-              Quick Fill Seeded Demo Accounts (Password: Demo@1234)
+              Quick Fill Demo Accounts (Password: Demo@1234)
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => fillDemo('admin@college.edu')}>
@@ -100,10 +138,10 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <p style={{ margin: '18px 0 0', textAlign: 'center', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-            New student or club coordinator? <Link to="/register">Create an account</Link>
+          <p style={{ margin: '20px 0 0', textAlign: 'center', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+            New to CampusPass? <Link to="/register" style={{ fontWeight: 600 }}>Create an account</Link>
           </p>
-        </div>
+        </motion.div>
       </div>
     </PublicLayout>
   );

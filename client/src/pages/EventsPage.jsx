@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Search, RotateCcw, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import EventCard from '../components/EventCard';
 import AlertBanner from '../components/AlertBanner';
-import LoadingSpinner from '../components/LoadingSpinner';
+import { EventCardSkeletonGrid } from '../components/LoadingSkeleton';
+import { staggerContainerVariants } from '../components/MotionPrimitives';
 import api, { extractErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+
+const QUICK_CATEGORIES = ['', 'Workshop', 'Hackathon', 'Seminar', 'Cultural', 'Sports'];
 
 export default function EventsPage() {
   const { user } = useAuth();
@@ -41,7 +45,6 @@ export default function EventsPage() {
     setError('');
     try {
       if (!user) {
-        // Public landing/visitor fallback uses unauthenticated summary endpoint while protected GET /api/events requires JWT
         const res = await api.get('/events/public?limit=12');
         let list = res.data.data.events || [];
         if (activeFilters.search) {
@@ -55,6 +58,14 @@ export default function EventsPage() {
         }
         if (activeFilters.club) {
           list = list.filter((ev) => String(ev.clubId) === String(activeFilters.club));
+        }
+        if (activeFilters.startDate) {
+          list = list.filter((ev) => new Date(ev.eventDate) >= new Date(activeFilters.startDate));
+        }
+        if (activeFilters.endDate) {
+          const end = new Date(activeFilters.endDate);
+          end.setUTCHours(23, 59, 59, 999);
+          list = list.filter((ev) => new Date(ev.eventDate) <= end);
         }
         setEvents(list);
         setPagination({ total: list.length, page: 1, totalPages: 1, hasNextPage: false, hasPrevPage: false });
@@ -116,32 +127,63 @@ export default function EventsPage() {
 
   return (
     <PublicLayout>
-      <div className="container" style={{ paddingTop: 32, paddingBottom: 40 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+      <div className="container" style={{ paddingTop: 34, paddingBottom: 48 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            marginBottom: 20,
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.75rem' }}>Browse Campus Events</h1>
+            <h1 style={{ margin: 0, fontSize: '1.85rem' }}>Browse Campus Events</h1>
             <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)' }}>
-              Search by keyword, filter by club, category, or date range, and sort by seats left.
+              Search events, filter by club, category, or date range, and sort by remaining seats.
             </p>
           </div>
           {!user && (
-            <div className="badge badge-info">
-              <Link to="/login">Sign in</Link>&nbsp;to unlock full paginated server search &amp; registration
-            </div>
+            <span className="badge badge-info" style={{ textTransform: 'none' }}>
+              <Link to="/login" style={{ fontWeight: 700 }}>Sign in</Link>&nbsp;for full paginated search &amp; instant booking
+            </span>
           )}
         </div>
 
-        <form className="card" style={{ marginBottom: 24 }} onSubmit={handleApplySearch}>
+        {/* Quick Category Pills */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+          {QUICK_CATEGORIES.map((cat) => {
+            const active = filters.category.toLowerCase() === cat.toLowerCase();
+            return (
+              <button
+                key={cat || 'all'}
+                type="button"
+                className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setFilters((p) => ({ ...p, category: cat, page: 1 }))}
+              >
+                {cat || 'All Categories'}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search & Filter Panel */}
+        <form className="card" style={{ marginBottom: 26 }} onSubmit={handleApplySearch}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, fontWeight: 600, fontSize: '0.92rem' }}>
+            <SlidersHorizontal size={16} color="var(--primary)" /> Filter &amp; Sort Options
+          </div>
           <div className="grid grid-4" style={{ gap: 12 }}>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label" htmlFor="ev-search">Search Title</label>
-              <div style={{ position: 'relative' }}>
+              <div className="input-with-icon">
+                <span className="input-icon-left"><Search size={15} /></span>
                 <input
                   id="ev-search"
                   className="form-control"
                   value={filters.search}
                   onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
-                  placeholder="e.g., GenAI, Hackathon..."
+                  placeholder="Search events..."
                 />
               </div>
             </div>
@@ -225,7 +267,7 @@ export default function EventsPage() {
                 <Search size={16} /> Apply Filters
               </button>
               <button type="button" className="btn btn-secondary" onClick={handleReset}>
-                <Filter size={16} /> Reset
+                <RotateCcw size={15} /> Reset
               </button>
             </div>
           </div>
@@ -234,24 +276,33 @@ export default function EventsPage() {
         <AlertBanner type="error" message={error} onClose={() => setError('')} />
 
         {loading ? (
-          <LoadingSpinner label="Searching events..." />
+          <EventCardSkeletonGrid count={6} />
         ) : events.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: 40, color: 'var(--text-secondary)' }}>
-            No events matched your filters. Try clearing some filters.
+          <div className="card" style={{ textAlign: 'center', padding: 48, color: 'var(--text-secondary)' }}>
+            <h3 style={{ margin: '0 0 8px' }}>No matching events</h3>
+            <p style={{ margin: '0 0 16px' }}>Try clearing a filter or searching with another keyword.</p>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleReset}>
+              Reset All Filters
+            </button>
           </div>
         ) : (
           <>
-            <div style={{ marginBottom: 12, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-              Showing {events.length} of {pagination.total} event(s)
+            <div style={{ marginBottom: 14, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+              Showing <strong>{events.length}</strong> of <strong>{pagination.total}</strong> event(s)
             </div>
-            <div className="grid grid-3">
+            <motion.div
+              className="grid grid-3"
+              variants={staggerContainerVariants}
+              initial="hidden"
+              animate="visible"
+            >
               {events.map((event) => (
                 <EventCard key={event.id} event={event} />
               ))}
-            </div>
+            </motion.div>
 
             {pagination.totalPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 28 }}>
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 32 }}>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -260,7 +311,7 @@ export default function EventsPage() {
                 >
                   <ChevronLeft size={16} /> Previous
                 </button>
-                <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.92rem', fontWeight: 600 }}>
                   Page {pagination.page} of {pagination.totalPages}
                 </span>
                 <button

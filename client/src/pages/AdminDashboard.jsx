@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { LayoutDashboard, Building2, Users, Calendar, Ticket, CheckSquare, Plus, Trash2, Edit3 } from 'lucide-react';
 import DashboardLayout from '../layouts/DashboardLayout';
 import AlertBanner from '../components/AlertBanner';
 import StatusBadge from '../components/StatusBadge';
-import LoadingSpinner from '../components/LoadingSpinner';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
 import api, { extractErrorMessage } from '../services/api';
 
 const NAV_ITEMS = [
@@ -112,6 +113,7 @@ export default function AdminDashboard() {
   }
 
   const organisers = users.filter((u) => u.role === 'organiser' || u.role === 'admin');
+  const totalSeatsLeft = events.reduce((acc, ev) => acc + Number(ev.seatsLeft || 0), 0);
 
   return (
     <DashboardLayout
@@ -124,29 +126,44 @@ export default function AdminDashboard() {
       <AlertBanner type={notice.type} message={notice.text} onClose={() => setNotice({ type: '', text: '' })} />
 
       {loading ? (
-        <LoadingSpinner label="Loading platform overview..." />
+        <DashboardSkeleton />
       ) : (
-        <>
+        <motion.div
+          key={tab}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22 }}
+        >
           {tab === 'overview' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
               <div className="grid grid-4">
-                <div className="card">
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>Registered Users</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{stats?.totalUsers ?? 0}</div>
-                </div>
-                <div className="card">
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>Active Clubs</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--primary)' }}>{stats?.totalClubs ?? 0}</div>
-                </div>
-                <div className="card">
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>Total Events</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{stats?.totalEvents ?? 0}</div>
-                </div>
-                <div className="card">
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>Confirmed / Checked In</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--success-text)' }}>
-                    {stats?.totalRegistrations ?? 0} / {stats?.totalCheckIns ?? 0}
+                <div className="stat-card">
+                  <div>
+                    <div className="stat-label">Total Events</div>
+                    <div className="stat-value">{stats?.totalEvents ?? 0}</div>
                   </div>
+                  <span className="brand-icon-soft"><Calendar size={20} /></span>
+                </div>
+                <div className="stat-card">
+                  <div>
+                    <div className="stat-label">Total Registrations</div>
+                    <div className="stat-value" style={{ color: 'var(--primary)' }}>{stats?.totalRegistrations ?? 0}</div>
+                  </div>
+                  <span className="brand-icon-soft"><Ticket size={20} /></span>
+                </div>
+                <div className="stat-card">
+                  <div>
+                    <div className="stat-label">Available Seats</div>
+                    <div className="stat-value">{totalSeatsLeft}</div>
+                  </div>
+                  <span className="brand-icon-soft"><Users size={20} /></span>
+                </div>
+                <div className="stat-card">
+                  <div>
+                    <div className="stat-label">Total Check-ins</div>
+                    <div className="stat-value" style={{ color: 'var(--success-text)' }}>{stats?.totalCheckIns ?? 0}</div>
+                  </div>
+                  <span className="brand-icon-soft"><CheckSquare size={20} /></span>
                 </div>
               </div>
 
@@ -440,7 +457,7 @@ export default function AdminDashboard() {
               </div>
             </div>
           )}
-        </>
+        </motion.div>
       )}
     </DashboardLayout>
   );

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { User, Mail, Lock, Eye, EyeOff, UserPlus, IdCard, Building } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import AlertBanner from '../components/AlertBanner';
 import { useAuth } from '../context/AuthContext';
@@ -15,8 +17,9 @@ export default function RegisterPage() {
     password: '',
     role: 'attendee',
     studentId: '',
-    department: 'AIML',
+    department: '',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -45,61 +48,86 @@ export default function RegisterPage() {
 
   return (
     <PublicLayout>
-      <div className="container" style={{ maxWidth: 520, padding: '44px 20px' }}>
-        <div className="card" style={{ padding: 28 }}>
-          <h1 style={{ margin: '0 0 6px', fontSize: '1.5rem' }}>Create Account</h1>
-          <p style={{ margin: '0 0 20px', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-            Register as a student attendee or club organiser on CampusPass.
-          </p>
+      <div className="container" style={{ maxWidth: 530, padding: '48px 20px' }}>
+        <motion.div
+          className="card-elevated"
+          style={{ padding: 30 }}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32 }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+            <span className="brand-icon-soft">
+              <UserPlus size={20} />
+            </span>
+            <div>
+              <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Create Account</h1>
+              <p style={{ margin: '2px 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                Join CampusPass as a student attendee or club organiser.
+              </p>
+            </div>
+          </div>
 
           <AlertBanner type="error" message={error} onClose={() => setError('')} />
 
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label className="form-label" htmlFor="reg-name">Full Name</label>
-              <input
-                id="reg-name"
-                className="form-control"
-                value={form.name}
-                onChange={(e) => updateField('name', e.target.value)}
-                placeholder="e.g., Gopularam Architha"
-                required
-              />
+              <div className="input-with-icon">
+                <span className="input-icon-left"><User size={16} /></span>
+                <input
+                  id="reg-name"
+                  className="form-control"
+                  value={form.name}
+                  onChange={(e) => updateField('name', e.target.value)}
+                  placeholder="Enter your full name"
+                  required
+                />
+              </div>
             </div>
 
             <div className="form-group">
               <label className="form-label" htmlFor="reg-email">College Email</label>
-              <input
-                id="reg-email"
-                type="email"
-                className="form-control"
-                value={form.email}
-                onChange={(e) => updateField('email', e.target.value)}
-                placeholder="student@college.edu"
-                required
-              />
+              <div className="input-with-icon">
+                <span className="input-icon-left"><Mail size={16} /></span>
+                <input
+                  id="reg-email"
+                  type="email"
+                  className="form-control"
+                  value={form.email}
+                  onChange={(e) => updateField('email', e.target.value)}
+                  placeholder="student@college.edu"
+                  required
+                />
+              </div>
             </div>
 
             <div className="grid grid-2" style={{ gap: 12 }}>
               <div className="form-group">
                 <label className="form-label" htmlFor="reg-student-id">Student / Roll ID</label>
-                <input
-                  id="reg-student-id"
-                  className="form-control"
-                  value={form.studentId}
-                  onChange={(e) => updateField('studentId', e.target.value)}
-                  placeholder="24AIML03"
-                />
+                <div className="input-with-icon">
+                  <span className="input-icon-left"><IdCard size={16} /></span>
+                  <input
+                    id="reg-student-id"
+                    className="form-control"
+                    value={form.studentId}
+                    onChange={(e) => updateField('studentId', e.target.value)}
+                    placeholder="e.g., CS202601"
+                  />
+                </div>
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="reg-dept">Department</label>
-                <input
-                  id="reg-dept"
-                  className="form-control"
-                  value={form.department}
-                  onChange={(e) => updateField('department', e.target.value)}
-                  placeholder="AIML"
-                />
+                <div className="input-with-icon">
+                  <span className="input-icon-left"><Building size={16} /></span>
+                  <input
+                    id="reg-dept"
+                    className="form-control"
+                    value={form.department}
+                    onChange={(e) => updateField('department', e.target.value)}
+                    placeholder="e.g., Computer Science"
+                  />
+                </div>
               </div>
             </div>
 
@@ -118,27 +146,46 @@ export default function RegisterPage() {
 
             <div className="form-group">
               <label className="form-label" htmlFor="reg-password">Password (min 6 characters)</label>
-              <input
-                id="reg-password"
-                type="password"
-                className="form-control"
-                value={form.password}
-                onChange={(e) => updateField('password', e.target.value)}
-                placeholder="Create a secure password"
-                minLength={6}
-                required
-              />
+              <div className="input-with-icon">
+                <span className="input-icon-left"><Lock size={16} /></span>
+                <input
+                  id="reg-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="form-control"
+                  style={{ paddingRight: 40 }}
+                  value={form.password}
+                  onChange={(e) => updateField('password', e.target.value)}
+                  placeholder="Create a secure password"
+                  minLength={6}
+                  required
+                />
+                <button
+                  type="button"
+                  className="input-toggle-right"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
             </div>
 
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
-              {submitting ? 'Creating Account...' : 'Register'}
-            </button>
+            <motion.button
+              type="submit"
+              className="btn btn-primary"
+              style={{ width: '100%' }}
+              disabled={submitting}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.99 }}
+            >
+              <UserPlus size={17} /> {submitting ? 'Creating Account...' : 'Create Account'}
+            </motion.button>
           </form>
 
-          <p style={{ margin: '18px 0 0', textAlign: 'center', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-            Already registered? <Link to="/login">Sign in</Link>
+          <p style={{ margin: '20px 0 0', textAlign: 'center', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+            Already have an account? <Link to="/login" style={{ fontWeight: 600 }}>Sign in</Link>
           </p>
-        </div>
+        </motion.div>
       </div>
     </PublicLayout>
   );

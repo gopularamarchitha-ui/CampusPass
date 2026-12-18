@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Calendar, MapPin, Building2, Clock, Ticket, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Calendar, MapPin, Building2, Clock, Ticket, ArrowLeft, CheckCircle2, Sparkles, Users } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import StatusBadge from '../components/StatusBadge';
 import AlertBanner from '../components/AlertBanner';
+import TicketQrSvg from '../components/TicketQrSvg';
 import LoadingSpinner from '../components/LoadingSpinner';
 import api, { extractErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -63,9 +65,9 @@ export default function EventDetailsPage() {
 
   return (
     <PublicLayout>
-      <div className="container" style={{ paddingTop: 28, paddingBottom: 48 }}>
+      <div className="container" style={{ paddingTop: 30, paddingBottom: 52 }}>
         <Link to="/events" className="btn btn-secondary btn-sm" style={{ marginBottom: 20 }}>
-          <ArrowLeft size={15} /> Back to Events
+          <ArrowLeft size={15} /> Back to Browse Events
         </Link>
 
         {loading ? (
@@ -73,16 +75,23 @@ export default function EventDetailsPage() {
         ) : !event ? (
           <AlertBanner type="error" message={error || 'Event not found.'} />
         ) : (
-          <div className="grid grid-2" style={{ alignItems: 'start' }}>
-            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div className="grid grid-2" style={{ alignItems: 'start', gap: 26 }}>
+            <motion.div
+              className="card-elevated"
+              style={{ padding: 0, overflow: 'hidden' }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
               <div
                 style={{
-                  height: 280,
-                  background: 'linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%)',
+                  height: 300,
+                  background:
+                    'radial-gradient(circle at 80% 20%, rgba(99, 102, 241, 0.16), transparent 55%), linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   borderBottom: '1px solid var(--border)',
+                  position: 'relative',
                 }}
               >
                 {event.posterPath ? (
@@ -92,65 +101,103 @@ export default function EventDetailsPage() {
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                 ) : (
-                  <div style={{ textAlign: 'center', color: 'var(--primary)' }}>
-                    <div style={{ fontWeight: 700, fontSize: '1.25rem' }}>{event.category}</div>
+                  <div style={{ textAlign: 'center', padding: 24 }}>
+                    <span className="brand-icon-soft" style={{ width: 56, height: 56, marginBottom: 12 }}>
+                      <Sparkles size={26} />
+                    </span>
+                    <div style={{ fontWeight: 700, fontSize: '1.25rem', color: 'var(--text-primary)' }}>
+                      {event.category}
+                    </div>
                     <div style={{ color: 'var(--text-muted)', marginTop: 4 }}>{event.clubName}</div>
                   </div>
                 )}
+                <div style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 8 }}>
+                  <StatusBadge value={event.status} />
+                </div>
               </div>
 
-              <div style={{ padding: 24 }}>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-                  <StatusBadge value={event.status} />
-                  <span className="badge badge-info">{event.category}</span>
+              <div style={{ padding: 26 }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>
+                  <span className="badge badge-indigo">{event.category}</span>
+                  <span className="badge badge-neutral">
+                    <Users size={12} /> {event.seatsLeft} seats left
+                  </span>
                 </div>
-                <h1 style={{ margin: '0 0 12px', fontSize: '1.65rem' }}>{event.title}</h1>
-                <p style={{ color: 'var(--text-secondary)', whiteSpace: 'pre-line', margin: '0 0 20px' }}>
+                <h1 style={{ margin: '0 0 12px', fontSize: '1.7rem' }}>{event.title}</h1>
+                <p style={{ color: 'var(--text-secondary)', whiteSpace: 'pre-line', margin: '0 0 22px', lineHeight: 1.7 }}>
                   {event.description}
                 </p>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: '0.93rem', color: 'var(--text-secondary)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Building2 size={16} color="var(--primary)" /> <strong>Club:</strong> {event.clubName}
+                <div
+                  style={{
+                    display: 'grid',
+                    gap: 12,
+                    padding: 16,
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--bg-page)',
+                    border: '1px solid var(--border)',
+                    fontSize: '0.92rem',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Building2 size={16} color="var(--primary)" />
+                    <span><strong>Organising Club:</strong> {event.clubName}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Calendar size={16} color="var(--primary)" /> <strong>Event Date:</strong>{' '}
-                    {new Date(event.eventDate).toLocaleString()}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Calendar size={16} color="var(--primary)" />
+                    <span><strong>Event Date:</strong> {new Date(event.eventDate).toLocaleString()}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Clock size={16} color="var(--primary)" /> <strong>Registration Deadline:</strong>{' '}
-                    {new Date(event.registrationDeadline).toLocaleString()}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Clock size={16} color="var(--primary)" />
+                    <span><strong>Registration Closes:</strong> {new Date(event.registrationDeadline).toLocaleString()}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <MapPin size={16} color="var(--primary)" /> <strong>Venue:</strong> {event.venue}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <MapPin size={16} color="var(--primary)" />
+                    <span><strong>Venue:</strong> {event.venue}</span>
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            <div className="card" style={{ padding: 24 }}>
-              <h2 style={{ margin: '0 0 6px', fontSize: '1.25rem' }}>Tickets &amp; Registration</h2>
-              <p style={{ margin: '0 0 18px', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-                Total Seats Remaining: <strong>{event.seatsLeft}</strong> / {event.totalCapacity}
+            <motion.div
+              id="register"
+              className="card-elevated"
+              style={{ padding: 26 }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.08 }}
+            >
+              <h2 style={{ margin: '0 0 6px', fontSize: '1.3rem' }}>Tickets &amp; Registration</h2>
+              <p style={{ margin: '0 0 20px', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+                Available Seats: <strong>{event.seatsLeft}</strong> of {event.totalCapacity}
               </p>
 
               <AlertBanner type="error" message={error} onClose={() => setError('')} />
 
               {confirmation && (
-                <div className="alert alert-success" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="alert alert-success"
+                  style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}
+                >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
                     <CheckCircle2 size={18} /> Registration Confirmed!
                   </div>
-                  <div>
-                    Your Unique Ticket Code:{' '}
-                    <code style={{ fontWeight: 700, fontSize: '1.05rem', background: '#fff', padding: '2px 8px', borderRadius: 6 }}>
-                      {confirmation.ticketCode}
-                    </code>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, background: '#ffffff', padding: 12, borderRadius: 10, border: '1px solid #a7f3d0' }}>
+                    <div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Your Unique Ticket Code</div>
+                      <code style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--primary)' }}>
+                        {confirmation.ticketCode}
+                      </code>
+                    </div>
+                    <TicketQrSvg code={confirmation.ticketCode} size={66} />
                   </div>
                   <Link to="/attendee" className="btn btn-soft btn-sm">
-                    View My Tickets
+                    View My Passes &amp; Tickets
                   </Link>
-                </div>
+                </motion.div>
               )}
 
               {(event.ticketTypes || []).length === 0 ? (
@@ -159,23 +206,25 @@ export default function EventDetailsPage() {
                 </div>
               ) : (
                 <form onSubmit={handleRegister}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
                     {event.ticketTypes.map((tt) => {
                       const soldOut = tt.availableSeats <= 0;
+                      const selected = selectedTicketId === tt.id;
                       return (
                         <label
                           key={tt.id}
                           style={{
-                            border: `1px solid ${selectedTicketId === tt.id ? 'var(--primary)' : 'var(--border)'}`,
-                            background: selectedTicketId === tt.id ? 'var(--bg-blue-soft)' : 'var(--bg-surface)',
+                            border: `1.5px solid ${selected ? 'var(--primary)' : 'var(--border)'}`,
+                            background: selected ? 'var(--bg-blue-soft)' : 'var(--bg-surface)',
                             borderRadius: 'var(--radius-sm)',
-                            padding: 14,
+                            padding: 15,
                             cursor: soldOut ? 'not-allowed' : 'pointer',
                             opacity: soldOut ? 0.65 : 1,
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
                             gap: 12,
+                            transition: 'border-color 0.15s ease, background-color 0.15s ease',
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
@@ -184,7 +233,7 @@ export default function EventDetailsPage() {
                               name="ticketType"
                               value={tt.id}
                               disabled={soldOut}
-                              checked={selectedTicketId === tt.id}
+                              checked={selected}
                               onChange={() => setSelectedTicketId(tt.id)}
                               style={{ marginTop: 4 }}
                             />
@@ -195,7 +244,7 @@ export default function EventDetailsPage() {
                                   {tt.description}
                                 </div>
                               )}
-                              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 3 }}>
                                 {soldOut ? 'Sold Out' : `${tt.availableSeats} of ${tt.quantity} seats left`}
                               </div>
                             </div>
@@ -209,27 +258,29 @@ export default function EventDetailsPage() {
                   </div>
 
                   {!user ? (
-                    <Link to="/login" className="btn btn-primary" style={{ width: '100%' }}>
-                      Login to Register for Event
+                    <Link to="/login" className="btn btn-primary btn-lg" style={{ width: '100%' }}>
+                      Sign In to Reserve Your Seat
                     </Link>
                   ) : (
-                    <button
+                    <motion.button
                       type="submit"
-                      className="btn btn-primary"
+                      className="btn btn-primary btn-lg"
                       style={{ width: '100%' }}
+                      whileHover={{ scale: 1.01 }}
+                      whileTap={{ scale: 0.99 }}
                       disabled={submitting || event.status !== 'published' || event.seatsLeft === 0}
                     >
-                      <Ticket size={16} />
+                      <Ticket size={17} />
                       {event.seatsLeft === 0
                         ? 'Event Sold Out'
                         : submitting
                         ? 'Confirming Seat...'
-                        : 'Confirm Registration'}
-                    </button>
+                        : 'Register Now'}
+                    </motion.button>
                   )}
                 </form>
               )}
-            </div>
+            </motion.div>
           </div>
         )}
       </div>

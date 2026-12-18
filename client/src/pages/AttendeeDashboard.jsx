@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ticket, Calendar, MapPin, Compass } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Ticket, Calendar, MapPin, Compass, Copy, Check, CheckCircle2 } from 'lucide-react';
 import DashboardLayout from '../layouts/DashboardLayout';
 import AlertBanner from '../components/AlertBanner';
 import StatusBadge from '../components/StatusBadge';
 import EventCard from '../components/EventCard';
-import LoadingSpinner from '../components/LoadingSpinner';
+import TicketQrSvg from '../components/TicketQrSvg';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
+import { staggerContainerVariants, staggerItemVariants } from '../components/MotionPrimitives';
 import api, { extractErrorMessage } from '../services/api';
 
 const NAV_ITEMS = [
@@ -19,6 +22,7 @@ export default function AttendeeDashboard() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState({ type: '', text: '' });
+  const [copiedId, setCopiedId] = useState(null);
 
   async function loadAttendeeData() {
     setLoading(true);
@@ -51,10 +55,20 @@ export default function AttendeeDashboard() {
     }
   }
 
+  function handleCopyCode(regId, code) {
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopiedId(regId);
+    setTimeout(() => setCopiedId(null), 1800);
+  }
+
+  const confirmedCount = registrations.filter((r) => r.status === 'confirmed').length;
+  const checkedInCount = registrations.filter((r) => r.checkedIn).length;
+  const totalAvailableSeats = events.reduce((acc, ev) => acc + Number(ev.seatsLeft || 0), 0);
+
   return (
     <DashboardLayout
       title="Attendee Portal"
-      subtitle="View your event passes, unique check-in ticket codes, and discover upcoming campus events."
+      subtitle="View your digital event passes, unique check-in codes, and upcoming campus events."
       navItems={NAV_ITEMS}
       activeTab={tab}
       onSelectTab={setTab}
@@ -62,96 +76,163 @@ export default function AttendeeDashboard() {
       <AlertBanner type={notice.type} message={notice.text} onClose={() => setNotice({ type: '', text: '' })} />
 
       {loading ? (
-        <LoadingSpinner label="Loading your passes..." />
-      ) : tab === 'tickets' ? (
-        registrations.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: 36 }}>
-            <h2 style={{ margin: '0 0 8px' }}>No Registrations Yet</h2>
-            <p style={{ color: 'var(--text-secondary)', margin: '0 0 18px' }}>
-              Browse upcoming college events and claim your ticket pass.
-            </p>
-            <Link to="/events" className="btn btn-primary">Browse Events</Link>
-          </div>
-        ) : (
-          <div className="grid grid-2">
-            {registrations.map((reg) => (
-              <div key={reg.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                  <div>
-                    <div style={{ fontSize: '0.82rem', color: 'var(--primary)', fontWeight: 600 }}>
-                      {reg.clubName}
-                    </div>
-                    <h3 style={{ margin: '2px 0 0', fontSize: '1.12rem' }}>{reg.eventTitle}</h3>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <StatusBadge value={reg.status} />
-                    {reg.status === 'confirmed' && (
-                      <StatusBadge
-                        value={reg.checkedIn ? 'checked_in' : 'pending'}
-                        label={reg.checkedIn ? 'Checked In' : 'Not Checked In'}
-                      />
-                    )}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    background: 'var(--bg-blue-soft)',
-                    border: '1px dashed #93c5fd',
-                    borderRadius: 'var(--radius-sm)',
-                    padding: '12px 14px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Check-in Ticket Code</div>
-                    <code style={{ fontSize: '1.12rem', fontWeight: 700, color: 'var(--primary)' }}>
-                      {reg.ticketCode}
-                    </code>
-                  </div>
-                  <div style={{ textAlign: 'right', fontSize: '0.86rem' }}>
-                    <div style={{ fontWeight: 600 }}>{reg.ticketTypeName}</div>
-                    <div style={{ color: 'var(--text-muted)' }}>
-                      {reg.ticketPrice === 0 ? 'Free' : `Rs. ${reg.ticketPrice}`}
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Calendar size={14} /> {new Date(reg.eventDate).toLocaleString()}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <MapPin size={14} /> {reg.eventVenue}
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 6 }}>
-                  <Link to={`/events/${reg.eventId}`} className="btn btn-secondary btn-sm">
-                    Event Details
-                  </Link>
-                  {reg.status === 'confirmed' && !reg.checkedIn && (
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      onClick={() => handleCancelRegistration(reg.id)}
-                    >
-                      Cancel Registration
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )
+        <DashboardSkeleton />
       ) : (
-        <div className="grid grid-3">
-          {events.map((ev) => (
-            <EventCard key={ev.id} event={ev} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-4" style={{ marginBottom: 24 }}>
+            <div className="stat-card">
+              <div>
+                <div className="stat-label">Active Passes</div>
+                <div className="stat-value">{confirmedCount}</div>
+              </div>
+              <span className="brand-icon-soft"><Ticket size={20} /></span>
+            </div>
+            <div className="stat-card">
+              <div>
+                <div className="stat-label">Checked In</div>
+                <div className="stat-value" style={{ color: 'var(--success-text)' }}>{checkedInCount}</div>
+              </div>
+              <span className="brand-icon-soft"><CheckCircle2 size={20} /></span>
+            </div>
+            <div className="stat-card">
+              <div>
+                <div className="stat-label">Open Events</div>
+                <div className="stat-value" style={{ color: 'var(--primary)' }}>{events.length}</div>
+              </div>
+              <span className="brand-icon-soft"><Compass size={20} /></span>
+            </div>
+            <div className="stat-card">
+              <div>
+                <div className="stat-label">Available Seats</div>
+                <div className="stat-value">{totalAvailableSeats}</div>
+              </div>
+              <span className="brand-icon-soft"><Calendar size={20} /></span>
+            </div>
+          </div>
+
+          {tab === 'tickets' ? (
+            registrations.length === 0 ? (
+              <div className="card" style={{ textAlign: 'center', padding: 42 }}>
+                <h2 style={{ margin: '0 0 8px' }}>No Registrations Yet</h2>
+                <p style={{ color: 'var(--text-secondary)', margin: '0 0 18px' }}>
+                  Browse upcoming college events and claim your digital ticket pass.
+                </p>
+                <Link to="/events" className="btn btn-primary">Explore Events</Link>
+              </div>
+            ) : (
+              <motion.div
+                className="grid grid-2"
+                variants={staggerContainerVariants}
+                initial="hidden"
+                animate="visible"
+              >
+                {registrations.map((reg) => (
+                  <motion.div
+                    key={reg.id}
+                    variants={staggerItemVariants}
+                    whileHover={{ y: -3 }}
+                    className="ticket-card"
+                    style={{ padding: 22, gap: 14 }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                      <div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--primary)', fontWeight: 600 }}>
+                          {reg.clubName}
+                        </div>
+                        <h3 style={{ margin: '3px 0 0', fontSize: '1.15rem' }}>{reg.eventTitle}</h3>
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <StatusBadge value={reg.status} />
+                        {reg.status === 'confirmed' && (
+                          <StatusBadge
+                            value={reg.checkedIn ? 'checked_in' : 'pending'}
+                            label={reg.checkedIn ? 'Checked In' : 'Not Checked In'}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="ticket-stub-divider" />
+
+                    <div
+                      style={{
+                        background: 'linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%)',
+                        border: '1px solid #c7d2fe',
+                        borderRadius: 'var(--radius-sm)',
+                        padding: 14,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 14,
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                          CHECK-IN TICKET CODE
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                          <code style={{ fontSize: '1.12rem', fontWeight: 700, color: 'var(--primary)' }}>
+                            {reg.ticketCode}
+                          </code>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ padding: '4px 8px' }}
+                            onClick={() => handleCopyCode(reg.id, reg.ticketCode)}
+                            aria-label="Copy ticket code"
+                          >
+                            {copiedId === reg.id ? <Check size={14} color="var(--success-text)" /> : <Copy size={14} />}
+                          </button>
+                        </div>
+                        <div style={{ fontSize: '0.84rem', marginTop: 6, color: 'var(--text-secondary)' }}>
+                          <strong>{reg.ticketTypeName}</strong> •{' '}
+                          {reg.ticketPrice === 0 ? 'Free Pass' : `Rs. ${reg.ticketPrice}`}
+                        </div>
+                      </div>
+
+                      <TicketQrSvg code={reg.ticketCode} size={74} />
+                    </div>
+
+                    <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <Calendar size={14} color="var(--primary)" /> {new Date(reg.eventDate).toLocaleString()}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <MapPin size={14} color="var(--primary)" /> {reg.eventVenue}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 6 }}>
+                      <Link to={`/events/${reg.eventId}`} className="btn btn-secondary btn-sm">
+                        View Event
+                      </Link>
+                      {reg.status === 'confirmed' && !reg.checkedIn && (
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() => handleCancelRegistration(reg.id)}
+                        >
+                          Cancel Registration
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                ))}
+              </motion.div>
+            )
+          ) : (
+            <motion.div
+              className="grid grid-3"
+              variants={staggerContainerVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              {events.map((ev) => (
+                <EventCard key={ev.id} event={ev} />
+              ))}
+            </motion.div>
+          )}
+        </>
       )}
     </DashboardLayout>
   );

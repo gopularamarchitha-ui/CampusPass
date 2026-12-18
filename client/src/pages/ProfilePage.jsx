@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { User, Save } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import AlertBanner from '../components/AlertBanner';
 import StatusBadge from '../components/StatusBadge';
@@ -30,14 +32,24 @@ export default function ProfilePage() {
 
   return (
     <PublicLayout>
-      <div className="container" style={{ maxWidth: 620, padding: '36px 20px' }}>
-        <div className="card" style={{ padding: 28 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-            <div>
-              <h1 style={{ margin: 0, fontSize: '1.5rem' }}>My Profile</h1>
-              <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-                {user?.email}
-              </p>
+      <div className="container" style={{ maxWidth: 620, padding: '44px 20px' }}>
+        <motion.div
+          className="card-elevated"
+          style={{ padding: 30 }}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <span className="brand-icon" style={{ width: 46, height: 46 }}>
+                <User size={22} />
+              </span>
+              <div>
+                <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Account Profile</h1>
+                <p style={{ margin: '2px 0 0', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+                  {user?.email}
+                </p>
+              </div>
             </div>
             <StatusBadge value={user?.role} />
           </div>
@@ -82,10 +94,10 @@ export default function ProfilePage() {
             </div>
 
             <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Changes'}
+              <Save size={16} /> {saving ? 'Saving...' : 'Save Changes'}
             </button>
           </form>
-        </div>
+        </motion.div>
       </div>
     </PublicLayout>
   );
