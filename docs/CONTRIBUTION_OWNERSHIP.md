@@ -173,7 +173,11 @@ Every tracked source, configuration, test, and documentation file in the reposit
 - `client/src/components/AlertBanner.jsx`
 - `client/src/components/EventCard.jsx`
 - `client/src/components/Footer.jsx`
-- `client/src/components/InteractiveHeroTicket.jsx`
+- `client/src/components/PosterCard3D.jsx`
+- `client/src/components/PosterGallery3D.jsx`
+- `client/public/images/poster-tech-fest.jpg`
+- `client/public/images/poster-cultural-fest.jpg`
+- `client/public/images/poster-workshop-hackathon.jpg`
 - `client/src/components/LoadingSkeleton.jsx`
 - `client/src/components/LoadingSpinner.jsx`
 - `client/src/components/MotionPrimitives.jsx`

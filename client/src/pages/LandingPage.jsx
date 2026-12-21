@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import EventCard from '../components/EventCard';
-import InteractiveHeroTicket from '../components/InteractiveHeroTicket';
+import PosterGallery3D from '../components/PosterGallery3D';
 import { EventCardSkeletonGrid } from '../components/LoadingSkeleton';
 import { RevealSection, staggerContainerVariants } from '../components/MotionPrimitives';
 import api from '../services/api';
@@ -177,8 +177,8 @@ export default function LandingPage() {
             </div>
           </motion.div>
 
-          {/* Main Visual Attraction: 3D Interactive Digital Ticket */}
-          <InteractiveHeroTicket />
+          {/* Main Visual Attraction: 3D Event Poster Gallery */}
+          <PosterGallery3D events={events} />
         </div>
       </section>
 
