@@ -14,7 +14,16 @@ async function connectMongoDB(customUri = null) {
       // Ignore if environment forbids modifying DNS servers
     }
   }
-  await mongoose.connect(uri);
+  await mongoose.connect(uri, {
+    maxPoolSize: 10,
+    minPoolSize: 1,
+    maxIdleTimeMS: 45000,
+    serverSelectionTimeoutMS: 10000,
+    socketTimeoutMS: 45000,
+    heartbeatFrequencyMS: 10000,
+    retryReads: true,
+    retryWrites: true,
+  });
   return mongoose.connection;
 }
 

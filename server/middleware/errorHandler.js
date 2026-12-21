@@ -32,6 +32,9 @@ async function errorHandler(err, req, res, next) {
     statusCode = 409;
     const duplicateField = Object.keys(err.keyPattern || {})[0] || 'record';
     message = `Duplicate value for ${duplicateField}. Record already exists.`;
+  } else if (err.name === 'MongoNetworkError' || err.code === 'ECONNRESET' || (err.message && err.message.includes('ECONNRESET'))) {
+    statusCode = 503;
+    message = 'Temporary database connection reset. Please try again.';
   } else if (err.code === 'SQLITE_CONSTRAINT' || (err.message && err.message.includes('SQLITE_CONSTRAINT'))) {
     statusCode = err.message.includes('FOREIGN KEY') ? 400 : 409;
     message = err.message.includes('FOREIGN KEY')

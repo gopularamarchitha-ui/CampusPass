@@ -79,8 +79,13 @@ export default function CheckInPage() {
     } catch (err) {
       const status = err?.response?.status;
       const msg = extractErrorMessage(err, 'Ticket verification failed.');
+      let nextStatus = 'error';
+      if (status === 409) nextStatus = 'duplicate';
+      else if (status === 403) nextStatus = 'forbidden';
+      else if (status === 400 || status === 404) nextStatus = 'invalid';
+
       setResultState({
-        status: status === 409 ? 'duplicate' : 'invalid',
+        status: nextStatus,
         message: msg,
       });
     } finally {
@@ -196,12 +201,16 @@ export default function CheckInPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 9, fontWeight: 700, marginBottom: 6 }}>
                     {resultState.status === 'success' && <CheckCircle2 size={20} />}
                     {resultState.status === 'duplicate' && <AlertTriangle size={20} />}
-                    {resultState.status === 'invalid' && <XCircle size={20} />}
+                    {(resultState.status === 'invalid' || resultState.status === 'forbidden' || resultState.status === 'error') && <XCircle size={20} />}
                     <span>
                       {resultState.status === 'success'
                         ? 'Valid Ticket — Checked In'
                         : resultState.status === 'duplicate'
                         ? 'Already Checked In'
+                        : resultState.status === 'forbidden'
+                        ? 'Not Authorised for This Event'
+                        : resultState.status === 'error'
+                        ? 'Connection Error — Please Try Again'
                         : 'Invalid Ticket'}
                     </span>
                   </div>
