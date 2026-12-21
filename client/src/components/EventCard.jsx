@@ -110,19 +110,21 @@ export default function EventCard({ event }) {
           {event.title}
         </h3>
 
-        <p
-          style={{
-            margin: 0,
-            fontSize: '0.88rem',
-            color: 'var(--text-secondary)',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {event.description}
-        </p>
+        {event.description && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: '0.88rem',
+              color: 'var(--text-secondary)',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {event.description}
+          </p>
+        )}
 
         <div
           style={{

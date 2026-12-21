@@ -26,9 +26,8 @@ const eventSchema = new mongoose.Schema(
     },
     description: {
       type: String,
-      required: [true, 'Event description is required.'],
+      default: '',
       trim: true,
-      minlength: 10,
       maxlength: 3000,
     },
     category: {

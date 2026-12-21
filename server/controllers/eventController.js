@@ -60,7 +60,7 @@ async function createEvent(req, res, next) {
       clubId: club.id,
       createdBy: req.user.id,
       title,
-      description,
+      description: description ?? '',
       category,
       venue,
       eventDate,

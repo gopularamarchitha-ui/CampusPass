@@ -124,9 +124,11 @@ export default function EventDetailsPage() {
                   </span>
                 </div>
                 <h1 style={{ margin: '0 0 12px', fontSize: '1.7rem' }}>{event.title}</h1>
-                <p style={{ color: 'var(--text-secondary)', whiteSpace: 'pre-line', margin: '0 0 22px', lineHeight: 1.7 }}>
-                  {event.description}
-                </p>
+                {event.description && (
+                  <p style={{ color: 'var(--text-secondary)', whiteSpace: 'pre-line', margin: '0 0 22px', lineHeight: 1.7 }}>
+                    {event.description}
+                  </p>
+                )}
 
                 <div
                   style={{

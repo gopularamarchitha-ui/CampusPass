@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS clubs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
-  description TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL,
   organiser_id INTEGER NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS events (
   club_id INTEGER NOT NULL,
   created_by INTEGER NOT NULL,
   title TEXT NOT NULL,
-  description TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL,
   venue TEXT NOT NULL,
   event_date TEXT NOT NULL,

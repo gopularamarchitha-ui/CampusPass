@@ -6,7 +6,11 @@ const { body, param } = require('express-validator');
 const createEventValidator = [
   body('clubId').notEmpty().withMessage('clubId is required.'),
   body('title').trim().isLength({ min: 3, max: 140 }).withMessage('Event title must be 3 to 140 characters.'),
-  body('description').trim().isLength({ min: 10, max: 3000 }).withMessage('Description must be 10 to 3000 characters.'),
+  body('description')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isLength({ max: 3000 })
+    .withMessage('Description cannot exceed 3000 characters.'),
   body('category').trim().isLength({ min: 2, max: 60 }).withMessage('Category is required.'),
   body('venue').trim().isLength({ min: 2, max: 140 }).withMessage('Venue is required.'),
   body('eventDate')
@@ -31,7 +35,11 @@ const updateEventValidator = [
   param('id').notEmpty().withMessage('Event ID is required.'),
   body('clubId').optional().notEmpty().withMessage('clubId cannot be empty.'),
   body('title').optional().trim().isLength({ min: 3, max: 140 }).withMessage('Event title must be 3 to 140 characters.'),
-  body('description').optional().trim().isLength({ min: 10, max: 3000 }).withMessage('Description must be 10 to 3000 characters.'),
+  body('description')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isLength({ max: 3000 })
+    .withMessage('Description cannot exceed 3000 characters.'),
   body('category').optional().trim().isLength({ min: 2, max: 60 }).withMessage('Category must be 2 to 60 characters.'),
   body('venue').optional().trim().isLength({ min: 2, max: 140 }).withMessage('Venue must be 2 to 140 characters.'),
   body('eventDate').optional().isISO8601().withMessage('eventDate must be a valid ISO-8601 date.'),

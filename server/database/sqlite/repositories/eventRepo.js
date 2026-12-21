@@ -52,7 +52,7 @@ const eventRepo = {
     clubId,
     createdBy,
     title,
-    description,
+    description = '',
     category,
     venue,
     eventDate,
@@ -65,7 +65,7 @@ const eventRepo = {
       `INSERT INTO events
         (club_id, created_by, title, description, category, venue, event_date, registration_deadline, status, poster_path)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [clubId, createdBy, title, description, category, venue, eventDate, registrationDeadline, status, posterPath]
+      [clubId, createdBy, title, description ?? '', category, venue, eventDate, registrationDeadline, status, posterPath]
     );
     return this.findById(result.lastID);
   },

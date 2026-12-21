@@ -425,8 +425,8 @@ export default function OrganiserDashboard() {
                     </div>
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Description</label>
-                    <textarea rows={3} className="form-control" value={eventForm.description} onChange={(e) => setEventForm((p) => ({ ...p, description: e.target.value }))} required />
+                    <label className="form-label">Description (Optional)</label>
+                    <textarea rows={3} className="form-control" placeholder="Add extra details, agenda, or prerequisites if needed..." value={eventForm.description} onChange={(e) => setEventForm((p) => ({ ...p, description: e.target.value }))} />
                   </div>
                   <div style={{ display: 'flex', gap: 10 }}>
                     <button type="submit" className="btn btn-primary btn-sm">{eventForm.id ? 'Update Event' : 'Create Event'}</button>
