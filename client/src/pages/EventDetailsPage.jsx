@@ -259,8 +259,13 @@ export default function EventDetailsPage() {
 
                   {!user ? (
                     <Link to="/login" className="btn btn-primary btn-lg" style={{ width: '100%' }}>
-                      Sign In to Reserve Your Seat
+                      Sign In as Attendee to Register
                     </Link>
+                  ) : user.role !== 'attendee' ? (
+                    <AlertBanner
+                      type="info"
+                      message={`Signed in as ${user.role}. Event ticket registration is only available to attendee accounts.`}
+                    />
                   ) : (
                     <motion.button
                       type="submit"

@@ -165,7 +165,7 @@ All seeded demo accounts use the password **`Demo@1234`**:
 | `DELETE` | `/api/ticket-types/:id` | JWT | `admin`, owning `organiser` | Navya (`ticketTypeRoutes`) / Architha (`ticketTypeController`) |
 | `GET` | `/api/registrations` | JWT | `admin`, `organiser`, `attendee` (scoped) | Navya (`registrationRoutes`) / Architha (`registrationController`) |
 | `GET` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) |
-| `POST` | `/api/registrations` | JWT | `admin`, `organiser`, `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) / Srisanth (`registrationValidator`) |
+| `POST` | `/api/registrations` | JWT | `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) / Srisanth (`registrationValidator`) |
 | `PUT` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) / Srisanth (`registrationValidator`) |
 | `DELETE` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) |
 | `GET` | `/api/check-ins` | JWT | `admin`, owning `organiser` | Navya (`checkInRoutes`) / Architha (`checkInController`) |

@@ -3,8 +3,11 @@ import { motion } from 'framer-motion';
 import { Calendar, Clock, MapPin, Users, Building2, ArrowRight, Sparkles } from 'lucide-react';
 import StatusBadge from './StatusBadge';
 import { staggerItemVariants } from './MotionPrimitives';
+import { useAuth } from '../context/AuthContext';
 
 export default function EventCard({ event }) {
+  const { user } = useAuth();
+  const canRegister = !user || user.role === 'attendee';
   const eventDt = new Date(event.eventDate);
   const formattedDate = eventDt.toLocaleDateString(undefined, {
     month: 'short',
@@ -182,13 +185,15 @@ export default function EventCard({ event }) {
           <Link to={`/events/${event.id}`} className="btn btn-secondary btn-sm" style={{ flex: 1 }}>
             View Details
           </Link>
-          <Link
-            to={`/events/${event.id}#register`}
-            className={`btn btn-sm ${isSoldOut ? 'btn-soft' : 'btn-primary'}`}
-            style={{ flex: 1 }}
-          >
-            {isSoldOut ? 'Check Wait' : 'Register Now'} <ArrowRight size={14} />
-          </Link>
+          {canRegister && (
+            <Link
+              to={`/events/${event.id}#register`}
+              className={`btn btn-sm ${isSoldOut ? 'btn-soft' : 'btn-primary'}`}
+              style={{ flex: 1 }}
+            >
+              {isSoldOut ? 'Check Wait' : 'Register Now'} <ArrowRight size={14} />
+            </Link>
+          )}
         </div>
       </div>
     </motion.article>

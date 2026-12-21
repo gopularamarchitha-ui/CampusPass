@@ -13,7 +13,7 @@ router.use(authenticate);
 
 router.get('/', authorize('admin', 'organiser', 'attendee'), registrationController.getRegistrations);
 router.get('/:id', authorize('admin', 'organiser', 'attendee'), registrationController.getRegistrationById);
-router.post('/', authorize('admin', 'organiser', 'attendee'), createRegistrationValidator, validateRequest, registrationController.createRegistration);
+router.post('/', authorize('attendee'), createRegistrationValidator, validateRequest, registrationController.createRegistration);
 router.put('/:id', authorize('admin', 'organiser', 'attendee'), updateRegistrationValidator, validateRequest, registrationController.updateRegistration);
 router.delete('/:id', authorize('admin', 'organiser', 'attendee'), registrationController.deleteRegistration);
 
