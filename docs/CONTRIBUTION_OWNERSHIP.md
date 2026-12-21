@@ -173,6 +173,7 @@ Every tracked source, configuration, test, and documentation file in the reposit
 - `client/src/components/AlertBanner.jsx`
 - `client/src/components/EventCard.jsx`
 - `client/src/components/Footer.jsx`
+- `client/src/components/InteractiveHeroTicket.jsx`
 - `client/src/components/LoadingSkeleton.jsx`
 - `client/src/components/LoadingSpinner.jsx`
 - `client/src/components/MotionPrimitives.jsx`

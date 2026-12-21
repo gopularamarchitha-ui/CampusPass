@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   CalendarCheck,
   QrCode,
@@ -15,16 +15,33 @@ import {
   Music,
   Trophy,
   Presentation,
-  CheckCircle2,
   ShieldCheck,
 } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import EventCard from '../components/EventCard';
+import InteractiveHeroTicket from '../components/InteractiveHeroTicket';
 import { EventCardSkeletonGrid } from '../components/LoadingSkeleton';
 import { RevealSection, staggerContainerVariants } from '../components/MotionPrimitives';
-import TicketQrSvg from '../components/TicketQrSvg';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+
+const FEATURES = [
+  {
+    title: 'Instant Ticket Codes',
+    desc: 'Unique digital ticket codes after successful booking.',
+    icon: Ticket,
+  },
+  {
+    title: 'Live Seat Availability',
+    desc: 'Show available tickets and prevent overbooking.',
+    icon: Users,
+  },
+  {
+    title: 'Fast Gate Check-in',
+    desc: 'Quick ticket verification at the event entrance.',
+    icon: QrCode,
+  },
+];
 
 const CATEGORIES = [
   { name: 'Workshop', subtitle: 'Hands-on labs & bootcamps', icon: Cpu },
@@ -39,6 +56,7 @@ export default function LandingPage() {
   const { user, getDashboardPath } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     api
@@ -52,41 +70,80 @@ export default function LandingPage() {
     <PublicLayout>
       {/* Hero Section */}
       <section className="hero">
+        {/* Floating decorative shapes */}
+        <motion.div
+          className="hero-orb hero-orb-1"
+          aria-hidden="true"
+          animate={prefersReducedMotion ? undefined : { y: [0, -14, 0], x: [0, 8, 0] }}
+          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="hero-orb hero-orb-2"
+          aria-hidden="true"
+          animate={prefersReducedMotion ? undefined : { y: [0, 12, 0], x: [0, -8, 0] }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="hero-orb hero-orb-3"
+          aria-hidden="true"
+          animate={prefersReducedMotion ? undefined : { scale: [1, 1.12, 1], opacity: [0.65, 1, 0.65] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        />
+
         <div className="container hero-grid">
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            <span className="badge badge-indigo" style={{ marginBottom: 16 }}>
+            <motion.span
+              className="badge badge-indigo"
+              style={{ marginBottom: 16 }}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.05 }}
+            >
               <Sparkles size={13} /> Smart Campus Event Platform
-            </span>
+            </motion.span>
 
-            <h1 className="hero-title">
-              Discover. <span className="hero-highlight">Book.</span> Experience.
-            </h1>
+            <motion.h1
+              className="hero-title"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.1 }}
+            >
+              Discover. <span className="hero-highlight">Book. Experience.</span>
+            </motion.h1>
 
-            <p
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.16 }}
               style={{
                 fontSize: '1.08rem',
                 color: 'var(--text-secondary)',
                 margin: '0 0 28px',
-                maxWidth: 560,
+                maxWidth: 550,
                 lineHeight: 1.65,
               }}
             >
               Your campus, your events, your moments. Discover exciting college events,
               reserve your seats, and enjoy seamless entry with CampusPass.
-            </p>
+            </motion.p>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+            <motion.div
+              style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.22 }}
+            >
+              <motion.div whileHover={{ scale: 1.03, y: -1 }} whileTap={{ scale: 0.97 }}>
                 <Link to="/events" className="btn btn-primary btn-lg">
                   Explore Events <ArrowRight size={18} />
                 </Link>
               </motion.div>
 
-              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <motion.div whileHover={{ scale: 1.03, y: -1 }} whileTap={{ scale: 0.97 }}>
                 <Link
                   to={user ? getDashboardPath() : '/login'}
                   className="btn btn-secondary btn-lg"
@@ -94,181 +151,70 @@ export default function LandingPage() {
                   <LayoutDashboard size={18} /> Go to Dashboard
                 </Link>
               </motion.div>
-            </div>
+            </motion.div>
 
             <div
               style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: 22,
+                gap: 20,
                 marginTop: 28,
                 paddingTop: 20,
-                borderTop: '1px solid rgba(203, 213, 225, 0.7)',
+                borderTop: '1px solid rgba(203, 213, 225, 0.75)',
                 fontSize: '0.88rem',
                 color: 'var(--text-secondary)',
               }}
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                <ShieldCheck size={16} color="var(--primary)" /> Instant Ticket Codes
+                <ShieldCheck size={16} color="var(--primary)" /> Zero Overbooking
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                <Users size={16} color="var(--primary)" /> Live Seat Availability
+                <Ticket size={16} color="var(--primary)" /> Interactive Digital Passes
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                <QrCode size={16} color="var(--primary)" /> Fast Gate Check-in
+                <QrCode size={16} color="var(--primary)" /> 1-Click Gate Check-in
               </span>
             </div>
           </motion.div>
 
-          {/* Animated Hero Visual Illustration */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            style={{ position: 'relative' }}
-          >
-            <motion.div
-              animate={{ y: [0, -8, 0] }}
-              transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
-              className="card-elevated"
-              style={{
-                background: '#ffffff',
-                border: '1px solid #dbeafe',
-                padding: 24,
-                position: 'relative',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: 16,
-                }}
-              >
-                <span className="badge badge-info">
-                  <Ticket size={13} /> Digital Event Pass
-                </span>
-                <span className="badge badge-success">
-                  <CheckCircle2 size={13} /> Confirmed
-                </span>
-              </div>
-
-              <div
-                style={{
-                  background: 'linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%)',
-                  border: '1px solid #dbeafe',
-                  borderRadius: 14,
-                  padding: 18,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 16,
-                  marginBottom: 16,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--indigo)' }}>
-                    CAMPUS TECH &amp; CULTURE
-                  </div>
-                  <div style={{ fontWeight: 700, fontSize: '1.08rem', color: 'var(--text-primary)', marginTop: 2 }}>
-                    All-Access Student Pass
-                  </div>
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: 6 }}>
-                    Main Auditorium • Gate A Ready
-                  </div>
-                  <code
-                    style={{
-                      display: 'inline-block',
-                      marginTop: 10,
-                      padding: '4px 10px',
-                      borderRadius: 7,
-                      background: '#ffffff',
-                      border: '1px solid #bfdbfe',
-                      color: 'var(--primary)',
-                      fontWeight: 700,
-                      fontSize: '0.9rem',
-                    }}
-                  >
-                    TKT-2027-8F3A
-                  </code>
-                </div>
-                <TicketQrSvg code="TKT-2027-8F3A" size={82} />
-              </div>
-
-              <div className="grid grid-2" style={{ gap: 12 }}>
-                <div
-                  style={{
-                    background: 'var(--bg-page)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 12,
-                    padding: 12,
-                  }}
-                >
-                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Booking Protection</div>
-                  <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: 2 }}>Zero Overbooking</div>
-                </div>
-                <div
-                  style={{
-                    background: 'var(--bg-page)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 12,
-                    padding: 12,
-                  }}
-                >
-                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Gate Verification</div>
-                  <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--success-text)', marginTop: 2 }}>
-                    1-Click Check-in
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
+          {/* Main Visual Attraction: 3D Interactive Digital Ticket */}
+          <InteractiveHeroTicket />
         </div>
       </section>
 
-      {/* How It Works */}
-      <RevealSection className="container" style={{ paddingTop: 52 }}>
-        <div style={{ textAlign: 'center', maxWidth: 620, margin: '0 auto 28px' }}>
-          <h2 style={{ margin: '0 0 8px', fontSize: '1.6rem' }}>Seamless From Discovery to Entry</h2>
+      {/* Feature Section */}
+      <RevealSection className="container" style={{ paddingTop: 54 }}>
+        <div style={{ textAlign: 'center', maxWidth: 620, margin: '0 auto 30px' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '1.65rem' }}>Why Students &amp; Clubs Love CampusPass</h2>
           <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
-            Built for student clubs, campus organisers, and attendees to manage events effortlessly.
+            Everything you need from event discovery to effortless gate verification.
           </p>
         </div>
 
         <div className="grid grid-3">
-          {[
-            {
-              icon: Sparkles,
-              title: '1. Clubs Publish Events',
-              desc: 'Organisers launch events, upload posters, and define ticket tiers with live capacities.',
-            },
-            {
-              icon: Ticket,
-              title: '2. Students Reserve Seats',
-              desc: 'Attendees pick a ticket tier and receive an instant unique check-in ticket code.',
-            },
-            {
-              icon: QrCode,
-              title: '3. Instant Gate Check-in',
-              desc: 'Authorised event staff verify ticket codes in real time and prevent duplicate entry.',
-            },
-          ].map((step) => {
-            const Icon = step.icon;
+          {FEATURES.map((feat, index) => {
+            const Icon = feat.icon;
             return (
               <motion.div
-                key={step.title}
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.18 }}
+                key={feat.title}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.36, delay: index * 0.08 }}
+                whileHover={{ y: -5, boxShadow: 'var(--shadow-md)' }}
                 className="card"
-                style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+                style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
               >
-                <span className="brand-icon-soft">
-                  <Icon size={20} />
-                </span>
-                <h3 style={{ margin: 0, fontSize: '1.08rem' }}>{step.title}</h3>
-                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-                  {step.desc}
+                <motion.span
+                  className="brand-icon-soft"
+                  whileHover={prefersReducedMotion ? undefined : { rotate: -6, scale: 1.08 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+                >
+                  <Icon size={21} />
+                </motion.span>
+                <h3 style={{ margin: 0, fontSize: '1.12rem' }}>{feat.title}</h3>
+                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
+                  {feat.desc}
                 </p>
               </motion.div>
             );
@@ -277,7 +223,7 @@ export default function LandingPage() {
       </RevealSection>
 
       {/* Upcoming Events */}
-      <RevealSection className="container" style={{ paddingTop: 56 }}>
+      <RevealSection className="container" style={{ paddingTop: 58 }}>
         <div
           style={{
             display: 'flex',
@@ -321,7 +267,7 @@ export default function LandingPage() {
       </RevealSection>
 
       {/* Explore Categories */}
-      <RevealSection className="container" style={{ paddingTop: 56 }}>
+      <RevealSection className="container" style={{ paddingTop: 58 }}>
         <h2 style={{ margin: '0 0 18px', fontSize: '1.5rem' }}>Explore by Category</h2>
         <div className="grid grid-3">
           {CATEGORIES.map((cat) => {
@@ -359,7 +305,7 @@ export default function LandingPage() {
       </RevealSection>
 
       {/* Call to Action */}
-      <RevealSection className="container" style={{ paddingTop: 56 }}>
+      <RevealSection className="container" style={{ paddingTop: 58 }}>
         <div
           className="card-elevated"
           style={{

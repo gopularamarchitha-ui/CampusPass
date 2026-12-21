@@ -49,6 +49,7 @@
 html,
 body {
   overflow-x: hidden;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -85,14 +86,21 @@ a:hover {
 
 /* Sticky Light Navbar */
 .navbar {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
   box-shadow: 0 1px 10px rgba(15, 23, 42, 0.03);
   position: sticky;
   top: 0;
   z-index: 50;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.navbar.scrolled {
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom-color: #cbd5e1;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
 
 .navbar-inner {
@@ -582,34 +590,162 @@ tbody tr:hover {
 
 /* Hero Section */
 .hero {
-  background: radial-gradient(circle at 15% 20%, rgba(219, 234, 254, 0.75) 0%, transparent 45%),
-    radial-gradient(circle at 85% 15%, rgba(224, 231, 255, 0.8) 0%, transparent 45%),
-    linear-gradient(180deg, #ffffff 0%, #f1f6ff 100%);
+  background: radial-gradient(circle at 12% 18%, rgba(191, 219, 254, 0.72) 0%, transparent 45%),
+    radial-gradient(circle at 86% 18%, rgba(199, 210, 254, 0.75) 0%, transparent 48%),
+    linear-gradient(135deg, #ffffff 0%, #f1f6ff 55%, #eef2ff 100%);
+  background-size: 160% 160%;
+  animation: heroGradientShift 14s ease infinite;
   border-bottom: 1px solid var(--border);
-  padding: 64px 0 72px;
+  padding: 68px 0 76px;
   position: relative;
   overflow: hidden;
 }
 
+@keyframes heroGradientShift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.hero-orb {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(1px);
+  z-index: 0;
+}
+
+.hero-orb-1 {
+  width: 240px;
+  height: 240px;
+  top: -70px;
+  right: 6%;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.14) 0%, rgba(99, 102, 241, 0) 70%);
+}
+
+.hero-orb-2 {
+  width: 190px;
+  height: 190px;
+  bottom: -55px;
+  left: 4%;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, rgba(37, 99, 235, 0) 70%);
+}
+
+.hero-orb-3 {
+  width: 110px;
+  height: 110px;
+  top: 26%;
+  left: 46%;
+  background: radial-gradient(circle, rgba(79, 70, 229, 0.1) 0%, rgba(79, 70, 229, 0) 72%);
+}
+
 .hero-grid {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: 1.12fr 0.88fr;
   gap: 44px;
   align-items: center;
+  position: relative;
+  z-index: 1;
 }
 
 .hero-title {
-  font-size: clamp(2.1rem, 4vw, 3.15rem);
-  line-height: 1.14;
+  font-size: clamp(2.2rem, 4.3vw, 3.35rem);
+  line-height: 1.12;
   margin: 0 0 18px;
   color: var(--text-primary);
 }
 
 .hero-highlight {
-  background: var(--primary-gradient);
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* 3D Interactive Digital Ticket */
+.ticket-3d-scene {
+  perspective: 1200px;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.ticket-glow-wrap {
+  position: relative;
+  border-radius: 22px;
+  padding: 2px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.45), rgba(124, 58, 237, 0.35), rgba(59, 130, 246, 0.45));
+  background-size: 200% 200%;
+  animation: ticketBorderGlow 5s ease infinite;
+  box-shadow: 0 22px 45px rgba(37, 99, 235, 0.15), 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+@keyframes ticketBorderGlow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.ticket-3d-card {
+  position: relative;
+  width: 100%;
+  min-height: 358px;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  outline: none;
+}
+
+.ticket-face {
+  position: relative;
+  width: 100%;
+  min-height: 358px;
+  border-radius: 20px;
+  background: #ffffff;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-face-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+
+.ticket-cut-row {
+  position: relative;
+  border-top: 2px dashed #cbd5e1;
+  margin: 0 14px;
+}
+
+.ticket-notch-left,
+.ticket-notch-right {
+  position: absolute;
+  top: -11px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #f1f6ff;
+  border: 1px solid #cbd5e1;
+  z-index: 2;
+}
+
+.ticket-notch-left {
+  left: -25px;
+}
+
+.ticket-notch-right {
+  right: -25px;
 }
 
 /* Ticket Stub Card */
@@ -715,6 +851,12 @@ tbody tr:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+  .hero,
+  .ticket-glow-wrap,
   .skeleton {
     animation: none;
   }
