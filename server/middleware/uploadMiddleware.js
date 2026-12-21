@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gongupally Spandana (Clubs & Events)
+ * Module Owner: Jayavarapu Navya Sree (Routes, Frontend & Integration — Poster Upload)
  * Multer memory upload + fs/promises disk storage with MIME, magic-byte, size & path-traversal protection.
  */
 const fs = require('fs/promises');

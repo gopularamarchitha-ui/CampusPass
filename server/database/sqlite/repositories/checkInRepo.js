@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gunukuntla Srisanth Reddy (Check-ins)
+ * Module Owner: Gongupally Spandana (Database & Models)
  * SQLite repository for check-ins with duplicate check-in prevention and stats JOIN queries.
  */
 const { getSQLiteDb } = require('../connection');

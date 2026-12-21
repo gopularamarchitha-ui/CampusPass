@@ -1,5 +1,5 @@
 /**
- * Module Owner: Jayavarapu Navya Sree (Event Query API, CSV Export & Integration)
+ * Module Owner: Gunukuntla Srisanth Reddy (Validation)
  */
 const { query } = require('express-validator');
 

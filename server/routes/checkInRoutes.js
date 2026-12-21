@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gunukuntla Srisanth Reddy (Check-ins)
+ * Module Owner: Jayavarapu Navya Sree (Routes, Frontend & Integration)
  */
 const express = require('express');
 const router = express.Router();

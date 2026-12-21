@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gollagari Akash Reddy (Authentication & User Management)
+ * Module Owner: Gongupally Spandana (Database & Models)
  */
 const mongoose = require('mongoose');
 

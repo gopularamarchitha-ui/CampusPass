@@ -1,7 +1,5 @@
 /**
- * Module Owners:
- * - Gongupally Spandana (Event CRUD & Poster path)
- * - Jayavarapu Navya Sree (GET /api/events query, filtering, sorting, pagination)
+ * Module Owner: Gongupally Spandana (Database & Models)
  * MongoDB Mongoose repository for events with populate(), aggregation for real seatsLeft, and pagination.
  */
 const mongoose = require('mongoose');

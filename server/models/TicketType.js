@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gopularam Architha (Ticket Types & Registrations)
+ * Module Owner: Gongupally Spandana (Database & Models)
  */
 const mongoose = require('mongoose');
 

@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gollagari Akash Reddy (Authentication & User Management)
+ * Module Owner: Gunukuntla Srisanth Reddy (Validation)
  */
 const { body, param } = require('express-validator');
 

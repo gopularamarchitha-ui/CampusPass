@@ -1,5 +1,5 @@
 /**
- * Module Owner: Jayavarapu Navya Sree (Query API, CSV Export & Integration)
+ * Module Owner: Gollagari Akash Reddy (Middleware & Authentication)
  * Centralized error-handling middleware with file error logging and consistent JSON responses.
  */
 const multer = require('multer');

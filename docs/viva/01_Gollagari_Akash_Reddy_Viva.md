@@ -1,46 +1,34 @@
 # Viva Preparation Guide — Gollagari Akash Reddy
 
-**Section:** AIML 2B | **Learning Group:** LG-3  
-**Owned Module:** Authentication & User Management
+**GitHub Branch:** `feat/akash-middleware-auth`  
+**Assigned Area:** Middleware and Authentication
 
 ## 1. Module Overview
-You own user identity, password security, JWT authentication, role-based access control (RBAC), user profile management, and admin user/role administration across both SQLite (Phase 1) and MongoDB (Phase 2).
+You own the security, authentication, logging, and centralized error-handling layers of CampusPass: password hashing (`bcrypt`), JWT issuance and verification (`jsonwebtoken`), role-based access control (`admin`, `organiser`, `attendee`), HTTP request logging (`access.log`), and centralized error handling (`error.log`).
 
-## 2. Files Owned
-- Routes: `server/routes/authRoutes.js`, `server/routes/userRoutes.js`
-- Controllers: `server/controllers/authController.js`, `server/controllers/userController.js`
-- Middleware: `server/middleware/authMiddleware.js`, `server/middleware/roleMiddleware.js`
-- Validators: `server/validators/authValidator.js`
-- Phase 1 SQLite: `server/database/sqlite/schema.sql` (`users` table), `server/database/sqlite/repositories/userRepo.js`
-- Phase 2 MongoDB: `server/models/User.js`, `server/database/mongodb/repositories/userRepo.js`
+## 2. Exact Files Owned
+- `server/config/env.js`
+- `server/controllers/authController.js`
+- `server/middleware/authMiddleware.js`
+- `server/middleware/roleMiddleware.js`
+- `server/middleware/requestLogger.js`
+- `server/middleware/errorHandler.js`
+- `server/utils/AppError.js`
+- `server/utils/logger.js`
 
-## 3. Endpoints Owned
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| POST | `/api/auth/register` | Public | Register attendee or organiser (hashes password with bcrypt) |
-| POST | `/api/auth/login` | Public | Verify credentials and issue JWT |
-| GET | `/api/auth/me` | Authenticated | Fetch current user profile |
-| PUT | `/api/auth/profile` | Authenticated | Update name, studentId, department |
-| GET | `/api/users` | Admin | List all users |
-| GET | `/api/users/:id` | Admin or Self | View user details |
-| PUT | `/api/users/:id/role` | Admin | Update user role (`admin`, `organiser`, `attendee`) |
-| GET | `/api/users/stats/overview` | Admin | System counts overview |
+## 3. Core Functionality & Key Code Explanations
+- **Password Hashing (`authController.js`)**: Uses `bcrypt.hash(password, 10)` during registration and `bcrypt.compare(password, userWithHash.passwordHash)` during login so plain-text passwords are never stored.
+- **JWT Issuance & Expiry (`authController.js`, `env.js`)**: `jwt.sign({ id, email, role }, env.jwtSecret, { expiresIn: env.jwtExpiresIn })` creates signed tokens with secret and expiry read from `.env`.
+- **Authentication Middleware (`authMiddleware.js`)**: Extracts `Bearer <token>`, verifies it with `jwt.verify()`, distinguishes `TokenExpiredError` (`401 Session expired`), and loads the live user record from the active repository (`SQLite` or `MongoDB`). Also exports `authenticate.optional` for mixed public/owner endpoints like `GET /api/events/:id`.
+- **Role-Based Access Control (`roleMiddleware.js`)**: `authorize(...allowedRoles)` checks `req.user.role` and returns `403 Forbidden` when a user's role is not permitted.
+- **Request & Error Logging (`requestLogger.js`, `errorHandler.js`, `logger.js`)**:
+  - `morgan` writes structured HTTP request logs to `server/logs/access.log`.
+  - `errorHandler` catches Multer errors, Mongoose `CastError`/`ValidationError`/`11000` duplicates, and SQLite constraint errors, logs full error context via `fs/promises` to `server/logs/error.log`, and returns consistent `{ success: false, message, errors? }` JSON.
 
-## 4. Database & Validation Design
-- **SQLite (`users`)**: `id` PK, `email` UNIQUE, `password_hash` NOT NULL, `role` CHECK (`role IN ('admin', 'organiser', 'attendee')`). Parameterized `?` SQL queries prevent SQL injection.
-- **MongoDB (`User`)**: Regex email validation, `select: false` on `passwordHash` so hashes are never returned accidentally, `enum` validation on `role`.
-- **Validation (`authValidator.js`)**: Valid email normalization, password minimum 6 characters, self-registration restricted to `attendee` or `organiser` (never `admin`!).
+## 4. Viva Q&A
+1. **Why can't a student register themselves as `admin`?** `authController.register` enforces `safeRole = role === 'organiser' ? 'organiser' : 'attendee'`.
+2. **How does `errorHandler` avoid crashing the app on async errors?** Every async controller wraps logic in `try/catch` and forwards errors via `next(err)` to `errorHandler`, which checks `res.headersSent` before sending the JSON error response.
+3. **Why keep `JWT_SECRET` in `.env`?** Secrets stay out of source control and can be rotated per environment without changing code.
 
-## 5. Key Code Explanations
-- `bcrypt.hash(password, 10)` salts and hashes passwords before saving.
-- `jwt.sign({ id, email, role }, env.jwtSecret, { expiresIn: env.jwtExpiresIn })` issues signed tokens using `.env` secrets.
-- `authenticate` checks `Authorization: Bearer <token>`, verifies signature & expiry, and confirms the user still exists in the active DB.
-- `authorize(...allowedRoles)` checks `req.user.role` and throws `403 Forbidden` if unauthorized.
-
-## 6. Viva Q&A
-1. **Why can't a user register themselves as `admin`?** `authValidator.js` restricts `role` to `['attendee', 'organiser']`, and `authController.register` explicitly sanitizes `safeRole`. Only an existing Admin can promote roles via `PUT /api/users/:id/role`.
-2. **What happens if a JWT expires?** `jwt.verify()` throws `TokenExpiredError`, which `authMiddleware` catches and maps to `401 Session expired. Please log in again.`
-3. **Why `select: false` on `passwordHash` in Mongoose?** So normal queries never leak password hashes; only `findByEmailWithPassword` uses `.select('+passwordHash')` during login.
-
-## 7. Live Modification Exercise
-- *Task*: Change minimum password length in `server/validators/authValidator.js` from `6` to `8` characters and require a number, or add a `phone` field to `PUT /api/auth/profile`.
+## 5. Live Modification Exercise
+- Change `SALT_ROUNDS` or `JWT_EXPIRES_IN` in `.env`, or add a custom security field (e.g., `x-request-id`) to `logError` in `server/utils/logger.js`.

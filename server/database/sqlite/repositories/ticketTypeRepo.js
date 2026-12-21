@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gopularam Architha (Ticket Types & Registrations)
+ * Module Owner: Gongupally Spandana (Database & Models)
  * SQLite repository for ticket types with real-time sold count calculations.
  */
 const { getSQLiteDb } = require('../connection');

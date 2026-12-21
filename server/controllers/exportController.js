@@ -1,5 +1,5 @@
 /**
- * Module Owner: Jayavarapu Navya Sree (Event Query API, CSV Export & Integration)
+ * Module Owner: Gopularam Architha (Controllers & Business Logic)
  */
 const AppError = require('../utils/AppError');
 const { getRepos } = require('../services/repoFactory');

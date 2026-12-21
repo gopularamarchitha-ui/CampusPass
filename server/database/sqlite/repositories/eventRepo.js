@@ -1,7 +1,5 @@
 /**
- * Module Owners:
- * - Gongupally Spandana (Event CRUD & Poster path)
- * - Jayavarapu Navya Sree (GET /api/events query, filtering, sorting, pagination)
+ * Module Owner: Gongupally Spandana (Database & Models)
  * SQLite repository for events using parameterized JOIN queries and real capacity calculations.
  */
 const { getSQLiteDb } = require('../connection');

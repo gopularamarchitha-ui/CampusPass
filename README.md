@@ -1,22 +1,20 @@
-# College Event Ticketing and Check-in System (CampusPass)
-
-**Course:** Backend Development Fundamentals  
-**Section:** AIML 2B  
-**Learning Group:** LG-3  
+# CampusPass — College Event Ticketing and Check-in System
 
 A full-stack college event ticketing, registration, and gate check-in platform where clubs publish events, students reserve limited seats with unique ticket codes, and authorised staff verify check-ins. Built across **two complete, independent, and demonstrable database phases**: **Phase 1 (SQLite)** and **Phase 2 (MongoDB / Mongoose)**.
 
 ---
 
-## Team Members & Module Ownership
+## Team Members & Five-Layer Work Distribution
 
-| # | Team Member | Module Owned | Endpoints / Features |
-|---|---|---|---|
-| 1 | **Gollagari Akash Reddy** | Authentication & User Management | `/api/auth/*`, `/api/users/*`, bcrypt hashing, JWT auth, RBAC (`admin`, `organiser`, `attendee`) |
-| 2 | **Gongupally Spandana** | Clubs, Events & Poster Uploads | `/api/clubs/*`, `/api/events/:id`, `/api/events/:id/poster` (`fs/promises` + Multer validation) |
-| 3 | **Gopularam Architha** | Ticket Types & Registrations | `/api/ticket-types/*`, `/api/registrations/*`, ticket codes, atomic overbooking & duplicate prevention |
-| 4 | **Gunukuntla Srisanth Reddy** | Check-ins & Gate Verification | `/api/check-ins/*`, `/api/check-ins/stats/:eventId`, ticket verification, duplicate check-in block |
-| 5 | **Jayavarapu Navya Sree** | Query API, CSV Stream Export & Integration | `GET /api/events` (search/filter/sort/pagination), `GET /api/events/:eventId/attendees/export` (`pipeline()`), logging, Postman, docs |
+| # | Team Member | Assigned Area | GitHub Branch | Primary Ownership |
+|---|---|---|---|---|
+| 1 | **Gollagari Akash Reddy** | Middleware & Authentication | `feat/akash-middleware-auth` | `authMiddleware.js`, `roleMiddleware.js`, `requestLogger.js`, `errorHandler.js`, `authController.js`, `env.js`, `AppError.js`, `logger.js` |
+| 2 | **Gongupally Spandana** | Database & Models | `feat/spandana-database-models` | SQLite connection/schema/repos/seed, MongoDB connection/seed/repos, all 6 Mongoose models, `repoFactory.js`, `ARCHITECTURE.md` |
+| 3 | **Gopularam Architha** | Controllers & Business Logic | `feat/architha-controllers-logic` | All resource controllers (`user`, `club`, `event`, `ticketType`, `registration`, `checkIn`, `eventQuery`, `export`), `response.js`, `ticketCode.js` |
+| 4 | **Gunukuntla Srisanth Reddy** | Validation | `feat/srisanth-validation` | `validateMiddleware.js` and all 7 `express-validator` files (`auth`, `club`, `event`, `ticketType`, `registration`, `checkIn`, `eventQuery`) |
+| 5 | **Jayavarapu Navya Sree** | Routes, Frontend & Integration | `feat/navya-routes-frontend` | All 7 Express route files, `app.js`, `server.js`, `uploadMiddleware.js`, `attendeeCsvStream.js`, React + Vite `client/`, `postman/`, `tests/`, `README.md` |
+
+For the complete file-by-file ownership mapping, see [`docs/CONTRIBUTION_OWNERSHIP.md`](docs/CONTRIBUTION_OWNERSHIP.md).
 
 ---
 
@@ -28,7 +26,7 @@ A full-stack college event ticketing, registration, and gate check-in platform w
 - **Real File Handling (`fs/promises`)**: Uploads event posters (JPEG/PNG/WEBP, max 2 MB) with MIME, extension, magic-byte, and path-traversal checks.
 - **Streaming CSV Export (`pipeline()`)**: Streams event attendees in batches using custom `Readable` + `CsvRowTransform` (`Transform`) -> HTTP `Writable` response without loading all records into memory.
 - **Advanced Event Query API**: Protected `GET /api/events` supporting case-insensitive `search`, `club`, `category`, `startDate`, `endDate`, `sortBy` (`date` / `seatsLeft`), `order`, and pagination.
-- **Light-Themed React + Vite UI**: Clean white/soft-blue responsive interface with Landing Page, Event Browser, Event Details, Admin Dashboard, Organiser Dashboard, Attendee Dashboard, Check-in Station, and Profile Page.
+- **Light-Themed React + Vite UI**: Responsive white and soft-blue interface with Framer Motion animations, QR-style digital passes, Admin/Organiser/Attendee dashboards, and Gate Check-in page.
 
 ---
 
@@ -39,7 +37,7 @@ A full-stack college event ticketing, registration, and gate check-in platform w
 - **Phase 2 Database**: MongoDB & Mongoose ODM with schema validation, `ObjectId` refs, `.populate()`, and aggregation pipelines
 - **Security**: `bcrypt`, `jsonwebtoken` (JWT + expiry), `dotenv`, RBAC middleware
 - **File & Stream Processing**: `multer`, `fs/promises`, `stream.Readable`, `stream.Transform`, `stream.promises.pipeline()`
-- **Frontend**: React, Vite, React Router, Axios, Lucide Icons, Light-Theme CSS
+- **Frontend**: React, Vite, React Router, Axios, Framer Motion, Lucide Icons, Light-Theme CSS
 - **Testing**: Automated Phase 1 & Phase 2 integration suites (`tests/`), Postman Collection (`postman/`)
 
 ---
@@ -47,7 +45,7 @@ A full-stack college event ticketing, registration, and gate check-in platform w
 ## Installation & Setup
 
 ### 1. Prerequisites
-- Node.js `v18+` (tested on `v24.16.0`)
+- Node.js `v18+`
 - npm `v9+`
 - Git
 - MongoDB local instance or MongoDB Atlas connection string (for Phase 2)
@@ -136,60 +134,46 @@ All seeded demo accounts use the password **`Demo@1234`**:
 
 ## Complete API Endpoint Reference
 
-| Method | Endpoint | Auth | Allowed Roles | Owner |
+| Method | Endpoint | Auth | Allowed Roles | Route Owner / Controller Owner / Validator Owner |
 |---|---|---|---|---|
-| `GET` | `/api/health` | No | Public | Navya Sree |
-| `POST` | `/api/auth/register` | No | Public (`attendee` / `organiser`) | Akash Reddy |
-| `POST` | `/api/auth/login` | No | Public | Akash Reddy |
-| `GET` | `/api/auth/me` | JWT | All authenticated | Akash Reddy |
-| `PUT` | `/api/auth/profile` | JWT | All authenticated | Akash Reddy |
-| `GET` | `/api/users` | JWT | `admin` | Akash Reddy |
-| `GET` | `/api/users/stats/overview` | JWT | `admin` | Akash Reddy |
-| `GET` | `/api/users/:id` | JWT | `admin` or self | Akash Reddy |
-| `PUT` | `/api/users/:id/role` | JWT | `admin` | Akash Reddy |
-| `GET` | `/api/clubs` | Optional | Public | Spandana |
-| `GET` | `/api/clubs/:id` | No | Public | Spandana |
-| `POST` | `/api/clubs` | JWT | `admin`, `organiser` | Spandana |
-| `PUT` | `/api/clubs/:id` | JWT | `admin`, owning `organiser` | Spandana |
-| `DELETE` | `/api/clubs/:id` | JWT | `admin`, owning `organiser` | Spandana |
-| `GET` | `/api/events/public` | No | Public (published upcoming) | Spandana |
-| `GET` | `/api/events` | JWT | `admin`, `organiser`, `attendee` | Navya Sree |
-| `GET` | `/api/events/:id` | Optional | Public (published) / Owner (draft) | Spandana |
-| `POST` | `/api/events` | JWT | `admin`, `organiser` (club owner) | Spandana |
-| `PUT` | `/api/events/:id` | JWT | `admin`, owning `organiser` | Spandana |
-| `DELETE` | `/api/events/:id` | JWT | `admin`, owning `organiser` | Spandana |
-| `POST` | `/api/events/:id/poster` | JWT | `admin`, owning `organiser` | Spandana |
-| `GET` | `/api/events/:eventId/attendees/export` | JWT | `admin`, owning `organiser` | Navya Sree |
-| `GET` | `/api/ticket-types` | No | Public | Architha |
-| `GET` | `/api/ticket-types/:id` | No | Public | Architha |
-| `POST` | `/api/ticket-types` | JWT | `admin`, owning `organiser` | Architha |
-| `PUT` | `/api/ticket-types/:id` | JWT | `admin`, owning `organiser` | Architha |
-| `DELETE` | `/api/ticket-types/:id` | JWT | `admin`, owning `organiser` | Architha |
-| `GET` | `/api/registrations` | JWT | `admin`, `organiser`, `attendee` (scoped) | Architha |
-| `GET` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Architha |
-| `POST` | `/api/registrations` | JWT | `admin`, `organiser`, `attendee` | Architha |
-| `PUT` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Architha |
-| `DELETE` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Architha |
-| `GET` | `/api/check-ins` | JWT | `admin`, owning `organiser` | Srisanth Reddy |
-| `GET` | `/api/check-ins/stats/:eventId` | JWT | `admin`, owning `organiser` | Srisanth Reddy |
-| `GET` | `/api/check-ins/:id` | JWT | `admin`, owning `organiser` | Srisanth Reddy |
-| `POST` | `/api/check-ins` | JWT | `admin`, owning `organiser` | Srisanth Reddy |
-| `PUT` | `/api/check-ins/:id` | JWT | `admin`, owning `organiser` | Srisanth Reddy |
-| `DELETE` | `/api/check-ins/:id` | JWT | `admin`, owning `organiser` | Srisanth Reddy |
-
----
-
-## File Upload & CSV Export Usage
-
-### Event Poster Upload (`POST /api/events/:id/poster`)
-- Send `multipart/form-data` with field name `poster`.
-- Allowed formats: `.jpg`, `.jpeg`, `.png`, `.webp` (verified by MIME type, extension, and magic bytes).
-- Maximum size: `2 MB`.
-- Stored safely in `server/uploads/posters/` via `fs/promises` and served at `/uploads/posters/<filename>`.
-
-### Attendee CSV Stream Export (`GET /api/events/:eventId/attendees/export`)
-- Streams records in 50-row batches through `AttendeeBatchReadable` -> `CsvRowTransform` -> HTTP `res` via `stream.promises.pipeline()`.
-- Safely handles empty attendee lists (returns header row) and CSV cell escaping.
+| `GET` | `/api/health` | No | Public | Navya (`app.js`) |
+| `POST` | `/api/auth/register` | No | Public (`attendee` / `organiser`) | Navya (`authRoutes`) / Akash (`authController`) / Srisanth (`authValidator`) |
+| `POST` | `/api/auth/login` | No | Public | Navya (`authRoutes`) / Akash (`authController`) / Srisanth (`authValidator`) |
+| `GET` | `/api/auth/me` | JWT | All authenticated | Navya (`authRoutes`) / Akash (`authController`) |
+| `PUT` | `/api/auth/profile` | JWT | All authenticated | Navya (`authRoutes`) / Akash (`authController`) / Srisanth (`authValidator`) |
+| `GET` | `/api/users` | JWT | `admin` | Navya (`userRoutes`) / Architha (`userController`) |
+| `GET` | `/api/users/stats/overview` | JWT | `admin` | Navya (`userRoutes`) / Architha (`userController`) |
+| `GET` | `/api/users/:id` | JWT | `admin` or self | Navya (`userRoutes`) / Architha (`userController`) |
+| `PUT` | `/api/users/:id/role` | JWT | `admin` | Navya (`userRoutes`) / Architha (`userController`) / Srisanth (`authValidator`) |
+| `GET` | `/api/clubs` | Optional | Public | Navya (`clubRoutes`) / Architha (`clubController`) |
+| `GET` | `/api/clubs/:id` | No | Public | Navya (`clubRoutes`) / Architha (`clubController`) |
+| `POST` | `/api/clubs` | JWT | `admin`, `organiser` | Navya (`clubRoutes`) / Architha (`clubController`) / Srisanth (`clubValidator`) |
+| `PUT` | `/api/clubs/:id` | JWT | `admin`, owning `organiser` | Navya (`clubRoutes`) / Architha (`clubController`) / Srisanth (`clubValidator`) |
+| `DELETE` | `/api/clubs/:id` | JWT | `admin`, owning `organiser` | Navya (`clubRoutes`) / Architha (`clubController`) |
+| `GET` | `/api/events/public` | No | Public (published upcoming) | Navya (`eventRoutes`) / Architha (`eventController`) |
+| `GET` | `/api/events` | JWT | `admin`, `organiser`, `attendee` | Navya (`eventRoutes`) / Architha (`eventQueryController`) / Srisanth (`eventQueryValidator`) |
+| `GET` | `/api/events/:id` | Optional | Public (published) / Owner (draft) | Navya (`eventRoutes`) / Architha (`eventController`) |
+| `POST` | `/api/events` | JWT | `admin`, `organiser` (club owner) | Navya (`eventRoutes`) / Architha (`eventController`) / Srisanth (`eventValidator`) |
+| `PUT` | `/api/events/:id` | JWT | `admin`, owning `organiser` | Navya (`eventRoutes`) / Architha (`eventController`) / Srisanth (`eventValidator`) |
+| `DELETE` | `/api/events/:id` | JWT | `admin`, owning `organiser` | Navya (`eventRoutes`) / Architha (`eventController`) |
+| `POST` | `/api/events/:id/poster` | JWT | `admin`, owning `organiser` | Navya (`eventRoutes`, `uploadMiddleware`) / Architha (`eventController`) |
+| `GET` | `/api/events/:eventId/attendees/export` | JWT | `admin`, owning `organiser` | Navya (`eventRoutes`, `attendeeCsvStream`) / Architha (`exportController`) |
+| `GET` | `/api/ticket-types` | No | Public | Navya (`ticketTypeRoutes`) / Architha (`ticketTypeController`) |
+| `GET` | `/api/ticket-types/:id` | No | Public | Navya (`ticketTypeRoutes`) / Architha (`ticketTypeController`) |
+| `POST` | `/api/ticket-types` | JWT | `admin`, owning `organiser` | Navya (`ticketTypeRoutes`) / Architha (`ticketTypeController`) / Srisanth (`ticketTypeValidator`) |
+| `PUT` | `/api/ticket-types/:id` | JWT | `admin`, owning `organiser` | Navya (`ticketTypeRoutes`) / Architha (`ticketTypeController`) / Srisanth (`ticketTypeValidator`) |
+| `DELETE` | `/api/ticket-types/:id` | JWT | `admin`, owning `organiser` | Navya (`ticketTypeRoutes`) / Architha (`ticketTypeController`) |
+| `GET` | `/api/registrations` | JWT | `admin`, `organiser`, `attendee` (scoped) | Navya (`registrationRoutes`) / Architha (`registrationController`) |
+| `GET` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) |
+| `POST` | `/api/registrations` | JWT | `admin`, `organiser`, `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) / Srisanth (`registrationValidator`) |
+| `PUT` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) / Srisanth (`registrationValidator`) |
+| `DELETE` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) |
+| `GET` | `/api/check-ins` | JWT | `admin`, owning `organiser` | Navya (`checkInRoutes`) / Architha (`checkInController`) |
+| `GET` | `/api/check-ins/stats/:eventId` | JWT | `admin`, owning `organiser` | Navya (`checkInRoutes`) / Architha (`checkInController`) |
+| `GET` | `/api/check-ins/:id` | JWT | `admin`, owning `organiser` | Navya (`checkInRoutes`) / Architha (`checkInController`) |
+| `POST` | `/api/check-ins` | JWT | `admin`, owning `organiser` | Navya (`checkInRoutes`) / Architha (`checkInController`) / Srisanth (`checkInValidator`) |
+| `PUT` | `/api/check-ins/:id` | JWT | `admin`, owning `organiser` | Navya (`checkInRoutes`) / Architha (`checkInController`) / Srisanth (`checkInValidator`) |
+| `DELETE` | `/api/check-ins/:id` | JWT | `admin`, owning `organiser` | Navya (`checkInRoutes`) / Architha (`checkInController`) |
 
 ---
 
@@ -206,21 +190,16 @@ npm run test:mongodb    # Runs 8 Phase 2 MongoDB integration suites
 1. Import `postman/College_Event_Ticketing.postman_collection.json`.
 2. Import `postman/College_Event_Ticketing.postman_environment.json` and select it.
 3. Run **Login Admin / Organiser / Attendee** requests first — test scripts automatically save JWT tokens and created resource IDs into environment variables.
-4. Execute both success and failure folders across Phase 1 (`npm run start:sqlite`) and Phase 2 (`npm run start:mongodb`).
+4. Execute both success and failure requests across Phase 1 (`npm run start:sqlite`) and Phase 2 (`npm run start:mongodb`).
 
 ---
 
-## Git Tags for Two-Phase Evaluation
+## Git Tags & Branch Workflow
 
-- `v1-sqlite` — Pure Phase 1 SQLite deliverable.
-- `v2-mongodb` — Complete Phase 2 MongoDB migration + light-themed React frontend + full documentation (with Phase 1 SQLite preserved).
-
-```bash
-git tag -l                  # List tags
-git checkout v1-sqlite      # Inspect Phase 1 standalone SQLite tag
-git checkout v2-mongodb     # Inspect Phase 2 full submission
-```
+- `v1-sqlite` — Phase 1 SQLite deliverable.
+- `v2-mongodb` — Phase 2 MongoDB + React Vite frontend + documentation deliverable.
+- Recommended team branches: `feat/akash-middleware-auth`, `feat/spandana-database-models`, `feat/architha-controllers-logic`, `feat/srisanth-validation`, `feat/navya-routes-frontend`.
 
 ## Known Limitations
-- Email notifications and payment gateway settlement are out of scope for this academic project; ticket prices are tracked for display and reporting.
-- Individual team member commits must be made by each member using their own Git account on feature branches as documented in `docs/CONTRIBUTION_OWNERSHIP.md`.
+- Payment gateway settlement and automated email dispatch are out of scope; ticket prices are tracked for display and reporting.
+- Each member should commit their assigned files on their own GitHub branch using their own Git account.

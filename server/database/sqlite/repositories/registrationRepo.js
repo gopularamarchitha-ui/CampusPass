@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gopularam Architha (Ticket Types & Registrations)
+ * Module Owner: Gongupally Spandana (Database & Models)
  * SQLite repository for registrations with atomic BEGIN IMMEDIATE transactions
  * to prevent duplicate registrations and overbooking under concurrency.
  */

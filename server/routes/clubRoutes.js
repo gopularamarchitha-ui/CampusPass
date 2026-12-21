@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gongupally Spandana (Clubs & Events)
+ * Module Owner: Jayavarapu Navya Sree (Routes, Frontend & Integration)
  */
 const express = require('express');
 const router = express.Router();

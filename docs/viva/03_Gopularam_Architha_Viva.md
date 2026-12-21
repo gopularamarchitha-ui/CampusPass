@@ -1,39 +1,35 @@
 # Viva Preparation Guide — Gopularam Architha
 
-**Section:** AIML 2B | **Learning Group:** LG-3  
-**Owned Module:** Ticket Types & Registrations (Concurrency & Overbooking Prevention)
+**GitHub Branch:** `feat/architha-controllers-logic`  
+**Assigned Area:** Controllers and Business Logic
 
 ## 1. Module Overview
-You own Ticket Type CRUD, Registration CRUD, unique ticket code generation, real-time seat availability calculation, duplicate registration prevention, and atomic overbooking prevention across both SQLite and MongoDB.
+You own all resource controllers and core application business logic (excluding `authController.js`): user administration, club & event management, organiser ownership enforcement, ticket type management, atomic registration & seat availability logic, check-in verification workflow, event search/filter/sort/pagination controller, and CSV export controller.
 
-## 2. Files Owned
-- Routes: `server/routes/ticketTypeRoutes.js`, `server/routes/registrationRoutes.js`
-- Controllers: `server/controllers/ticketTypeController.js`, `server/controllers/registrationController.js`
-- Validators: `server/validators/ticketTypeValidator.js`, `server/validators/registrationValidator.js`
-- Utils: `server/utils/ticketCode.js`
-- Phase 1 SQLite: `ticket_types` & `registrations` tables, `ticketTypeRepo.js`, `registrationRepo.js`
-- Phase 2 MongoDB: `server/models/TicketType.js`, `server/models/Registration.js`, MongoDB `ticketTypeRepo.js` & `registrationRepo.js`
+## 2. Exact Files Owned
+- `server/controllers/userController.js`
+- `server/controllers/clubController.js`
+- `server/controllers/eventController.js`
+- `server/controllers/ticketTypeController.js`
+- `server/controllers/registrationController.js`
+- `server/controllers/checkInController.js`
+- `server/controllers/eventQueryController.js`
+- `server/controllers/exportController.js`
+- `server/utils/response.js`
+- `server/utils/ticketCode.js`
 
-## 3. Endpoints Owned
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| GET | `/api/ticket-types` | Public | List ticket tiers with live `soldCount` and `availableSeats` |
-| POST / PUT / DELETE | `/api/ticket-types` | Admin or Owning Organiser | Manage ticket tiers & quantities |
-| GET | `/api/registrations` | Authenticated | Attendees see own; Organisers see their events; Admin sees all |
-| GET / PUT / DELETE | `/api/registrations/:id` | Owner / Event Organiser / Admin | View, cancel, or delete registration |
-| POST | `/api/registrations` | Authenticated | Atomically reserve seat & generate unique `ticketCode` |
+## 3. Business Logic Highlights
+- **Club & Event Ownership (`clubController.js`, `eventController.js`)**: Verifies that an `organiser` can only create events in clubs they own and cannot edit/delete/upload posters for another organiser's events (`403 Forbidden`).
+- **Ticket Types & Registrations (`ticketTypeController.js`, `registrationController.js`)**:
+  - Prevents lowering `quantity` below `soldCount` and prevents deleting ticket types with active registrations (`409 Conflict`).
+  - Generates unique ticket codes via `generateTicketCode()` (`TKT-<eventId>-<randomHex>`).
+  - Enforces scoped visibility (`attendee` sees only own registrations; `organiser` sees own events' registrations; `admin` sees all).
+- **Check-in Workflow (`checkInController.js`)**: Verifies staff authority, checks ticket existence (`404`), event match (`400`), confirmed status (`400`), and duplicate check-in (`409`), and exposes event turnout statistics.
+- **Query & Export Controllers (`eventQueryController.js`, `exportController.js`)**: Passes validated query filters/sort/pagination to `repos.events.queryEvents()`, and sets CSV download headers before invoking the stream pipeline.
 
-## 4. Database & Concurrency Design
-- **Duplicate Prevention**:
-  - SQLite partial unique index: `CREATE UNIQUE INDEX idx_unique_active_registration ON registrations(event_id, user_id) WHERE status = 'confirmed';`
-  - MongoDB partial unique index: `{ event: 1, user: 1 }, { unique: true, partialFilterExpression: { status: 'confirmed' } }`
-- **Overbooking Prevention**:
-  - **Phase 1 (SQLite)**: `withSQLiteTransaction()` runs `BEGIN IMMEDIATE ... COMMIT/ROLLBACK` serialized through an async mutex queue so two simultaneous requests for the last 1 seat cannot both pass the capacity check.
-  - **Phase 2 (MongoDB)**: `TicketType.findOneAndUpdate({ _id: ticketTypeId, event: eventId, $expr: { $lt: ['$soldCount', '$quantity'] } }, { $inc: { soldCount: 1 } })` atomically claims a seat in one database operation; if `Registration.create` fails, `soldCount` is rolled back by `-1`.
+## 4. Viva Q&A
+1. **Why keep controllers separate from database queries?** Controllers handle HTTP status codes, ownership rules, and response formatting (`sendSuccess`), while repositories handle SQLite/MongoDB persistence—making Phase 1 and Phase 2 interchangeable.
+2. **What prevents an attendee from cancelling a ticket after checking in?** `registrationController.updateRegistration` checks `if (req.body.status === 'cancelled' && existing.checkedIn)` and returns `409 Conflict`.
 
-## 5. Viva Q&A
-1. **Why not just check `if (sold < quantity)` in JavaScript and then `INSERT`?** Under concurrent requests (tested in `Promise.all`), two requests can both read `sold = 0` before either inserts, selling 2 tickets for 1 seat (race condition). SQLite `BEGIN IMMEDIATE` and MongoDB's conditional `$expr` `findOneAndUpdate` eliminate this race.
-2. **How are available seats calculated?** Dynamically from `quantity - COUNT(confirmed registrations)`, never hardcoded.
-
-## 6. Live Modification Exercise
-- *Task*: Enforce a maximum ticket price limit (e.g., `max: 5000`) in `ticketTypeValidator.js`, or block cancellations within 2 hours of `eventDate`.
+## 5. Live Modification Exercise
+- Add a check in `createCheckIn` to reject check-ins if `event.status === 'cancelled'`, or add a response field in `getSystemStats`.

@@ -1,6 +1,6 @@
 /**
- * Module Owner: Jayavarapu Navya Sree (Query API, CSV Export & Integration)
- * Request logging middleware writing HTTP access logs to console and server/logs/access.log.
+ * Module Owner: Gollagari Akash Reddy (Middleware & Authentication)
+ * Request logging middleware writing HTTP access logs to server/logs/access.log.
  */
 const morgan = require('morgan');
 const { logAccess } = require('../utils/logger');

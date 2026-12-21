@@ -30,3 +30,4 @@ server/uploads/posters/*
 Thumbs.db
 .vscode/
 *.log
+*.zip

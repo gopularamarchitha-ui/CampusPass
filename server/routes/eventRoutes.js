@@ -1,7 +1,5 @@
 /**
- * Module Owners:
- * - Gongupally Spandana (Event CRUD & Poster upload)
- * - Jayavarapu Navya Sree (GET /api/events query API & CSV attendee stream export)
+ * Module Owner: Jayavarapu Navya Sree (Routes, Frontend & Integration)
  */
 const express = require('express');
 const router = express.Router();

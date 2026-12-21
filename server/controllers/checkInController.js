@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gunukuntla Srisanth Reddy (Check-ins)
+ * Module Owner: Gopularam Architha (Controllers & Business Logic)
  */
 const AppError = require('../utils/AppError');
 const { sendSuccess } = require('../utils/response');

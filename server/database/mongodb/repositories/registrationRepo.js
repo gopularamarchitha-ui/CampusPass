@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gopularam Architha (Ticket Types & Registrations)
+ * Module Owner: Gongupally Spandana (Database & Models)
  * MongoDB Mongoose repository for registrations with atomic conditional reservation
  * on TicketType ($expr: { $lt: ['$soldCount', '$quantity'] }) to prevent overbooking.
  */

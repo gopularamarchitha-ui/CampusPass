@@ -1,39 +1,29 @@
 # Viva Preparation Guide — Jayavarapu Navya Sree
 
-**Section:** AIML 2B | **Learning Group:** LG-3  
-**Owned Module:** Event Query API (`GET /api/events`), CSV Stream Export & System Integration
+**GitHub Branch:** `feat/navya-routes-frontend`  
+**Assigned Area:** Routes, Frontend, File/Stream Integration & Testing
 
 ## 1. Module Overview
-You own the mandatory `GET /api/events` search/filter/sort/pagination endpoint, the mandatory streaming CSV attendee export (`GET /api/events/:eventId/attendees/export`) using Readable + Transform + Writable streams connected via `pipeline()`, request/error logging middleware, Postman collection, and project documentation.
+You own all Express routes, application bootstrap (`app.js`, `server.js`), the CSV streaming pipeline (`Readable` + `Transform` + `pipeline()`), poster upload middleware (`fs/promises` + Multer), the complete light-themed React + Vite frontend (`client/`), automated test suites (`tests/`), Postman collection, and project documentation.
 
-## 2. Files Owned
-- Controllers: `server/controllers/eventQueryController.js`, `server/controllers/exportController.js`
-- Streams: `server/streams/attendeeCsvStream.js`
-- Middleware: `server/middleware/requestLogger.js`, `server/middleware/errorHandler.js`
-- Validators: `server/validators/eventQueryValidator.js`
-- Phase 1 SQLite: `queryEvents()` & `fetchAttendeesBatch()` in SQLite repos
-- Phase 2 MongoDB: `queryEvents()` aggregation pipeline & `fetchAttendeesBatch()` in MongoDB repos
-- Testing & Docs: `postman/*`, `tests/*`, `README.md`
+## 2. Exact Files Owned
+- Express Routes & App: `server/routes/*.js`, `server/app.js`, `server/server.js`, `server/package.json`
+- File & Stream Integration: `server/middleware/uploadMiddleware.js`, `server/streams/attendeeCsvStream.js`
+- Frontend: `client/index.html`, `client/package.json`, `client/vite.config.js`, `client/src/**`
+- Testing & Docs: `tests/run-sqlite-tests.js`, `tests/run-mongodb-tests.js`, `postman/*`, `sample-data/*`, `README.md`, `docs/CONTRIBUTION_OWNERSHIP.md`, `docs/EVALUATION_CHECKLIST.md`
 
-## 3. Endpoints Owned
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| GET | `/api/events` | Authenticated (`admin`, `organiser`, `attendee`) | Search, filter, sort, paginate events |
-| GET | `/api/events/:eventId/attendees/export` | Admin or Event Organiser | Stream attendee list as downloadable CSV |
+## 3. Key Technical Explanations
+- **Express Routing (`server/routes/*.js`)**: Connects `authenticate`, `authorize(...)`, Srisanth's validators, `validateRequest`, and Architha/Akash's controllers cleanly per resource.
+- **CSV Stream Export (`server/streams/attendeeCsvStream.js`)**:
+  - `AttendeeBatchReadable` (`Readable` in `objectMode`) pulls 50 records at a time via `fetchBatchFn(limit, offset)` so large datasets never load into memory all at once.
+  - `CsvRowTransform` (`Transform`) writes the CSV header row (even when an event has 0 attendees) and RFC-4180 escapes each row.
+  - `await pipeline(readable, transformer, res)` streams directly into Express's HTTP Writable `res` with automatic backpressure and error cleanup.
+- **Poster Upload (`server/middleware/uploadMiddleware.js`)**: Uses Multer memory storage + `fs/promises` (`mkdir`, `writeFile`, `access`, `unlink`), validates MIME type, extension match, 2 MB limit, magic bytes, and path-traversal safety (`path.resolve` prefix check).
+- **Frontend (`client/src/`)**: React + Vite + Axios client (`services/api.js`) with JWT interceptor, `AuthContext`, `ProtectedRoute`, Framer Motion animations, light theme (`theme.css`), and role-based dashboards.
 
-## 4. Key Technical Explanations
-- **Query Endpoint (`GET /api/events`)**:
-  - Supports `search` (case-insensitive `LOWER(title) LIKE LOWER(?)` in SQLite; escaped case-insensitive `RegExp` in MongoDB), `club`, `category`, `startDate`, `endDate`, `sortBy` (`date` | `seatsLeft`), `order` (`asc` | `desc`), `page`, `limit`.
-  - Validates query parameters (`400` if `endDate < startDate`, invalid `sortBy`, or invalid `limit`).
-  - Computes real `seatsLeft = totalCapacity - confirmedRegistrations`.
-- **CSV Export Stream (`attendeeCsvStream.js`)**:
-  - `AttendeeBatchReadable` (`Readable`, `objectMode: true`): pulls attendees in small batches of 50 rows (`LIMIT 50 OFFSET ...` in SQLite, `.skip().limit()` in MongoDB) inside `_read()`, never loading the whole dataset into RAM.
-  - `CsvRowTransform` (`Transform`): emits the CSV header row first (even for 0 attendees!) and converts each attendee object into an RFC-4180 escaped CSV row.
-  - `await pipeline(readable, transformer, res)` connects Readable -> Transform -> Writable HTTP response `res`, automatically handling backpressure and cleaning up streams on errors.
+## 4. Viva Q&A
+1. **Why use `stream.promises.pipeline()` instead of `.pipe()`?** `pipeline()` automatically propagates stream errors and cleans up all streams if the client disconnects or a database read fails.
+2. **How does the frontend connect to the backend during development?** `client/vite.config.js` proxies `/api` and `/uploads` requests to `http://localhost:5000`, and `services/api.js` attaches `Authorization: Bearer <token>` from `localStorage`.
 
-## 5. Viva Q&A
-1. **Why use `stream.promises.pipeline()` instead of `.pipe()`?** `.pipe()` does not automatically forward errors or destroy upstream/downstream streams when a failure or client disconnect occurs, causing memory/file descriptor leaks. `pipeline()` propagates errors cleanly and awaits stream completion.
-2. **What happens if an event has 0 attendees during CSV export?** `CsvRowTransform._flush()` calls `_emitHeaderIfNeeded()`, so the client still receives a valid CSV file containing the column headers.
-
-## 6. Live Modification Exercise
-- *Task*: Add a `venue` search match to `GET /api/events`, or add a `Club Name` column to `CSV_COLUMNS` in `server/streams/attendeeCsvStream.js`.
+## 5. Live Modification Exercise
+- Add a column to `CSV_COLUMNS` in `attendeeCsvStream.js`, or inspect `client/src/services/api.js` and `server/routes/eventRoutes.js`.

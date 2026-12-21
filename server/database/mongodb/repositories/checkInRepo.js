@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gunukuntla Srisanth Reddy (Check-ins)
+ * Module Owner: Gongupally Spandana (Database & Models)
  * MongoDB Mongoose repository for check-ins using populate() and aggregation stats.
  */
 const mongoose = require('mongoose');

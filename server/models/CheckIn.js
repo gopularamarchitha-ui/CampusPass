@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gunukuntla Srisanth Reddy (Check-ins)
+ * Module Owner: Gongupally Spandana (Database & Models)
  */
 const mongoose = require('mongoose');
 

@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gongupally Spandana (Clubs & Events)
+ * Module Owner: Gunukuntla Srisanth Reddy (Validation)
  */
 const { body, param } = require('express-validator');
 

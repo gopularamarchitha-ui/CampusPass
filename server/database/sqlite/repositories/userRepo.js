@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gollagari Akash Reddy (Authentication & User Management)
+ * Module Owner: Gongupally Spandana (Database & Models)
  * SQLite repository for users using parameterized SQL queries.
  */
 const { getSQLiteDb } = require('../connection');

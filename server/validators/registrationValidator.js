@@ -1,5 +1,5 @@
 /**
- * Module Owner: Gopularam Architha (Ticket Types & Registrations)
+ * Module Owner: Gunukuntla Srisanth Reddy (Validation)
  */
 const { body, param } = require('express-validator');
 
