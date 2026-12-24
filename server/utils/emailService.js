@@ -4,6 +4,7 @@
  */
 const nodemailer = require('nodemailer');
 const env = require('../config/env');
+const { generateQrPngBuffer } = require('./ticketQr');
 
 let cachedEtherealTransporter = null;
 
@@ -70,10 +71,19 @@ function buildTicketEmailHtml(registration) {
           <p style="margin:0 0 14px;">Hi <strong>${escapeHtml(registration.attendeeName)}</strong>,</p>
           <p style="margin:0 0 18px; color:#475569;">
             Your registration for <strong>${escapeHtml(registration.eventTitle)}</strong> is confirmed!
-            Please find your PDF ticket (including your scannable QR code) attached to this email.
+            Show the QR code scanner below (or open the attached PDF ticket) at the event gate for check-in.
           </p>
-          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:16px; margin-bottom:18px;">
-            <div style="font-size:12px; color:#475569; text-transform:uppercase; font-weight:700;">Unique Ticket ID</div>
+          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:16px; margin-bottom:18px; text-align:center;">
+            <div style="font-size:12px; color:#475569; text-transform:uppercase; font-weight:700;">Entry QR Code &amp; Ticket ID</div>
+            <div style="margin:12px auto;">
+              <img
+                src="cid:ticket-qr@campuspass"
+                alt="QR code for ${escapeHtml(registration.ticketCode)}"
+                width="170"
+                height="170"
+                style="display:block; margin:0 auto; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; padding:6px;"
+              />
+            </div>
             <div style="font-family:monospace; font-size:20px; font-weight:700; color:#1d4ed8; margin-top:4px;">
               ${escapeHtml(registration.ticketCode)}
             </div>
@@ -102,13 +112,21 @@ async function sendTicketEmail(registration, pdfBuffer, { throwOnError = false }
   try {
     const { transporter, mode } = await getTransporter();
     const fromAddress = env.smtpFrom || env.smtpUser || 'no-reply@campuspass.edu';
+    const qrPngBuffer = await generateQrPngBuffer(registration.ticketCode);
 
     const info = await transporter.sendMail({
       from: `"CampusPass Events" <${fromAddress}>`,
       to: registration.attendeeEmail,
-      subject: `Your Ticket for ${registration.eventTitle} (${registration.ticketCode})`,
+      subject: `Your Ticket & QR Code for ${registration.eventTitle} (${registration.ticketCode})`,
       html: buildTicketEmailHtml(registration),
       attachments: [
+        {
+          filename: `qr-${registration.ticketCode}.png`,
+          content: qrPngBuffer,
+          contentType: 'image/png',
+          cid: 'ticket-qr@campuspass',
+          contentDisposition: 'inline',
+        },
         {
           filename: `CampusPass-${registration.ticketCode}.pdf`,
           content: pdfBuffer,
@@ -122,12 +140,17 @@ async function sendTicketEmail(registration, pdfBuffer, { throwOnError = false }
       console.log(`[Email Preview] Ticket email for ${registration.attendeeEmail}: ${previewUrl}`);
     }
 
+    const message =
+      mode === 'ethereal'
+        ? `Test email preview created for ${registration.attendeeEmail} (add SMTP_HOST, SMTP_USER, and SMTP_PASS in .env to send to real Gmail/email inboxes).`
+        : `Digital ticket with QR scanner & PDF sent to ${registration.attendeeEmail}.`;
+
     return {
       sent: true,
       mode,
       messageId: info.messageId,
       previewUrl: previewUrl || null,
-      message: `Digital ticket PDF emailed to ${registration.attendeeEmail}.`,
+      message,
     };
   } catch (err) {
     console.error(`[Email Delivery Error] ${registration.attendeeEmail}:`, err.message);
