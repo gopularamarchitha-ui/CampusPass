@@ -37,15 +37,21 @@ export default function GoogleSignInButton({ role = 'attendee', onSuccess, onErr
   const [gsiReady, setGsiReady] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const [checkingConfig, setCheckingConfig] = useState(false);
+
+  async function fetchGoogleConfig() {
+    const res = await api.get('/auth/google-config', { params: { t: Date.now() } });
+    return res.data?.data;
+  }
+
   useEffect(() => {
     let cancelled = false;
-    api
-      .get('/auth/google-config')
-      .then((res) => {
+    fetchGoogleConfig()
+      .then((cfg) => {
         if (cancelled) return;
-        const cfg = res.data.data;
         if (cfg?.enabled && cfg?.clientId) {
           setGoogleClientId(cfg.clientId);
+          onError?.('');
         }
       })
       .catch(() => {});
@@ -76,6 +82,7 @@ export default function GoogleSignInButton({ role = 'attendee', onSuccess, onErr
         },
       });
 
+      const buttonWidth = Math.min(Math.max(buttonHostRef.current.offsetWidth || 340, 240), 400);
       buttonHostRef.current.innerHTML = '';
       window.google.accounts.id.renderButton(buttonHostRef.current, {
         type: 'standard',
@@ -83,9 +90,13 @@ export default function GoogleSignInButton({ role = 'attendee', onSuccess, onErr
         size: 'large',
         text: 'continue_with',
         shape: 'rectangular',
-        width: buttonHostRef.current.offsetWidth || 360,
+        width: buttonWidth,
       });
       setGsiReady(true);
+    }
+
+    function handleScriptError() {
+      onError?.('Could not load Google Sign-In script. Check your internet connection or ad-blocker and try again.');
     }
 
     if (window.google?.accounts?.id) {
@@ -102,13 +113,30 @@ export default function GoogleSignInButton({ role = 'attendee', onSuccess, onErr
       document.head.appendChild(script);
     }
     script.addEventListener('load', initGoogleButton);
-    return () => script.removeEventListener('load', initGoogleButton);
+    script.addEventListener('error', handleScriptError);
+    return () => {
+      script.removeEventListener('load', initGoogleButton);
+      script.removeEventListener('error', handleScriptError);
+    };
   }, [googleClientId]);
 
-  function handleUnconfiguredClick() {
-    onError?.(
-      'Google Sign-In needs a Google OAuth Web Client ID. Add GOOGLE_CLIENT_ID to your .env file and restart the backend server.'
-    );
+  async function handleUnconfiguredClick() {
+    setCheckingConfig(true);
+    try {
+      const cfg = await fetchGoogleConfig();
+      if (cfg?.enabled && cfg?.clientId) {
+        onError?.('');
+        setGoogleClientId(cfg.clientId);
+        return;
+      }
+      onError?.(
+        'Google Sign-In needs a Google OAuth Web Client ID. Add GOOGLE_CLIENT_ID to your .env file and restart the backend server.'
+      );
+    } catch (err) {
+      onError?.(extractErrorMessage(err, 'Could not reach the backend server. Please make sure the backend is running.'));
+    } finally {
+      setCheckingConfig(false);
+    }
   }
 
   return (
@@ -143,8 +171,9 @@ export default function GoogleSignInButton({ role = 'attendee', onSuccess, onErr
           className="btn btn-secondary"
           style={{ width: '100%' }}
           onClick={handleUnconfiguredClick}
+          disabled={checkingConfig}
         >
-          <GoogleLogoSvg /> Continue with Google
+          <GoogleLogoSvg /> {checkingConfig ? 'Checking Google Sign-In...' : 'Continue with Google'}
         </button>
       )}
     </div>
