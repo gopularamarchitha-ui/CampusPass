@@ -21,6 +21,7 @@ const env = {
   smtpUser: process.env.SMTP_USER || '',
   smtpPass: process.env.SMTP_PASS || '',
   smtpFrom: process.env.SMTP_FROM || '',
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
 };
 
 if (!process.env.JWT_SECRET && env.nodeEnv === 'production') {

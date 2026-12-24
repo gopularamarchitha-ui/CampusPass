@@ -162,6 +162,18 @@ async function runTests() {
         body: { email: 'attendee@college.edu', password: 'WrongPassword' },
       });
       assert.strictEqual(badPw.status, 401);
+
+      const gConfig = await api('GET', '/api/auth/google-config');
+      assert.strictEqual(gConfig.status, 200);
+      assert.strictEqual(typeof gConfig.data.data.enabled, 'boolean');
+
+      const gMissingCred = await api('POST', '/api/auth/google', { body: {} });
+      assert.strictEqual(gMissingCred.status, 400);
+
+      const gUnconfiguredOrInvalid = await api('POST', '/api/auth/google', {
+        body: { credential: 'fake-google-token' },
+      });
+      assert.ok([401, 503].includes(gUnconfiguredOrInvalid.status));
     });
 
     await check('RBAC rejects attendee accessing admin /api/users (403) and allows admin (200)', async () => {

@@ -45,6 +45,14 @@ export function AuthProvider({ children }) {
     return newUser;
   }
 
+  async function loginWithGoogle(credential, role = 'attendee') {
+    const res = await api.post('/auth/google', { credential, role });
+    const { user: googleUser, token } = res.data.data;
+    localStorage.setItem('campuspass_token', token);
+    setUser(googleUser);
+    return googleUser;
+  }
+
   function logout() {
     localStorage.removeItem('campuspass_token');
     setUser(null);
@@ -63,6 +71,7 @@ export function AuthProvider({ children }) {
         loading,
         login,
         register,
+        loginWithGoogle,
         logout,
         refreshUser: loadCurrentUser,
         getDashboardPath,

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, LogIn, Ticket } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import AlertBanner from '../components/AlertBanner';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../services/api';
 
@@ -120,6 +121,14 @@ export default function LoginPage() {
               <LogIn size={17} /> {submitting ? 'Signing in...' : 'Sign In'}
             </motion.button>
           </form>
+
+          <GoogleSignInButton
+            onSuccess={(loggedUser) => {
+              const redirectTo = location.state?.from?.pathname || getDashboardPath(loggedUser.role);
+              navigate(redirectTo, { replace: true });
+            }}
+            onError={(msg) => setError(msg)}
+          />
 
           <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
             <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>

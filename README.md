@@ -148,6 +148,8 @@ All seeded demo accounts use the password **`Demo@1234`**:
 | `GET` | `/api/health` | No | Public | Navya (`app.js`) |
 | `POST` | `/api/auth/register` | No | Public (`attendee` / `organiser`) | Navya (`authRoutes`) / Akash (`authController`) / Srisanth (`authValidator`) |
 | `POST` | `/api/auth/login` | No | Public | Navya (`authRoutes`) / Akash (`authController`) / Srisanth (`authValidator`) |
+| `GET` | `/api/auth/google-config` | No | Public | Navya (`authRoutes`) / Akash (`authController`) |
+| `POST` | `/api/auth/google` | No | Public (Google ID token) | Navya (`authRoutes`) / Akash (`authController`) / Srisanth (`authValidator`) |
 | `GET` | `/api/auth/me` | JWT | All authenticated | Navya (`authRoutes`) / Akash (`authController`) |
 | `PUT` | `/api/auth/profile` | JWT | All authenticated | Navya (`authRoutes`) / Akash (`authController`) / Srisanth (`authValidator`) |
 | `GET` | `/api/users` | JWT | `admin` | Navya (`userRoutes`) / Architha (`userController`) |

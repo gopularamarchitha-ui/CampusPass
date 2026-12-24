@@ -40,4 +40,18 @@ const updateProfileValidator = [
   body('department').optional({ values: 'falsy' }).trim().isLength({ max: 80 }),
 ];
 
-module.exports = { registerValidator, loginValidator, updateRoleValidator, updateProfileValidator };
+const googleAuthValidator = [
+  body('credential').trim().notEmpty().withMessage('Google credential token is required.'),
+  body('role')
+    .optional()
+    .isIn(['attendee', 'organiser'])
+    .withMessage('Self-registration role must be attendee or organiser.'),
+];
+
+module.exports = {
+  registerValidator,
+  loginValidator,
+  updateRoleValidator,
+  updateProfileValidator,
+  googleAuthValidator,
+};

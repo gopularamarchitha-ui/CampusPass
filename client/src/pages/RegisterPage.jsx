@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { User, Mail, Lock, Eye, EyeOff, UserPlus, IdCard, Building } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import AlertBanner from '../components/AlertBanner';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../services/api';
 
@@ -181,6 +182,12 @@ export default function RegisterPage() {
               <UserPlus size={17} /> {submitting ? 'Creating Account...' : 'Create Account'}
             </motion.button>
           </form>
+
+          <GoogleSignInButton
+            role={form.role}
+            onSuccess={(googleUser) => navigate(getDashboardPath(googleUser.role), { replace: true })}
+            onError={(msg) => setError(msg)}
+          />
 
           <p style={{ margin: '20px 0 0', textAlign: 'center', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
             Already have an account? <Link to="/login" style={{ fontWeight: 600 }}>Sign in</Link>

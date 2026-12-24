@@ -176,6 +176,7 @@ Every tracked source, configuration, test, and documentation file in the reposit
 - `client/src/components/AlertBanner.jsx`
 - `client/src/components/EventCard.jsx`
 - `client/src/components/Footer.jsx`
+- `client/src/components/GoogleSignInButton.jsx`
 - `client/src/components/PosterCard3D.jsx`
 - `client/src/components/PosterGallery3D.jsx`
 - `client/public/images/poster-tech-fest.jpg`
