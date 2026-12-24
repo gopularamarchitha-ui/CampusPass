@@ -3,9 +3,14 @@
  */
 const { body, param } = require('express-validator');
 
+const EMAIL_NORMALIZE_OPTIONS = {
+  gmail_remove_dots: false,
+  gmail_remove_subaddress: false,
+};
+
 const registerValidator = [
   body('name').trim().isLength({ min: 2, max: 100 }).withMessage('Name must be between 2 and 100 characters.'),
-  body('email').trim().isEmail().withMessage('Please provide a valid email address.').normalizeEmail(),
+  body('email').trim().isEmail().withMessage('Please provide a valid email address.').normalizeEmail(EMAIL_NORMALIZE_OPTIONS),
   body('password')
     .isLength({ min: 6, max: 128 })
     .withMessage('Password must be at least 6 characters long.'),
@@ -18,7 +23,7 @@ const registerValidator = [
 ];
 
 const loginValidator = [
-  body('email').trim().isEmail().withMessage('Valid email is required.').normalizeEmail(),
+  body('email').trim().isEmail().withMessage('Valid email is required.').normalizeEmail(EMAIL_NORMALIZE_OPTIONS),
   body('password').notEmpty().withMessage('Password is required.'),
 ];
 

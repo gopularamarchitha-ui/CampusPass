@@ -87,7 +87,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="form-label" htmlFor="reg-email">College Email</label>
+              <label className="form-label" htmlFor="reg-email">Email Address (Personal or College)</label>
               <div className="input-with-icon">
                 <span className="input-icon-left"><Mail size={16} /></span>
                 <input
@@ -96,7 +96,7 @@ export default function RegisterPage() {
                   className="form-control"
                   value={form.email}
                   onChange={(e) => updateField('email', e.target.value)}
-                  placeholder="student@college.edu"
+                  placeholder="you@gmail.com"
                   required
                 />
               </div>
