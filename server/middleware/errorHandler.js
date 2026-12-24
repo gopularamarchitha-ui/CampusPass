@@ -32,6 +32,13 @@ async function errorHandler(err, req, res, next) {
     statusCode = 409;
     const duplicateField = Object.keys(err.keyPattern || {})[0] || 'record';
     message = `Duplicate value for ${duplicateField}. Record already exists.`;
+  } else if (
+    err.name === 'MongoServerSelectionError' ||
+    err.name === 'MongoNetworkTimeoutError' ||
+    (err.message && (err.message.includes('timed out') || err.message.includes('ENOTFOUND')))
+  ) {
+    statusCode = 503;
+    message = 'Cannot reach the MongoDB Atlas database right now. Please check your internet connection or Atlas IP Access List and try again.';
   } else if (err.name === 'MongoNetworkError' || err.code === 'ECONNRESET' || (err.message && err.message.includes('ECONNRESET'))) {
     statusCode = 503;
     message = 'Temporary database connection reset. Please try again.';

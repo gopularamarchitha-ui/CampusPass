@@ -15,12 +15,14 @@ async function connectMongoDB(customUri = null) {
     }
   }
   await mongoose.connect(uri, {
+    family: 4,
     maxPoolSize: 10,
     minPoolSize: 1,
     maxIdleTimeMS: 45000,
-    serverSelectionTimeoutMS: 10000,
+    connectTimeoutMS: 20000,
+    serverSelectionTimeoutMS: 15000,
     socketTimeoutMS: 45000,
-    heartbeatFrequencyMS: 10000,
+    heartbeatFrequencyMS: 15000,
     retryReads: true,
     retryWrites: true,
   });
