@@ -12,6 +12,7 @@ const serverDir = path.resolve(__dirname, '../server');
 const jwt = require(path.resolve(serverDir, 'node_modules/jsonwebtoken'));
 const testDbPath = path.resolve(serverDir, 'database/sqlite/test_phase1.db');
 
+process.env.NODE_ENV = 'test';
 process.env.DB_PHASE = 'sqlite';
 process.env.JWT_SECRET = 'test_jwt_secret_for_phase1_suite_32chars';
 
@@ -54,6 +55,10 @@ async function api(method, endpoint, { token = null, body = null, isFormData = f
   if (contentType.includes('text/csv')) {
     const text = await res.text();
     return { status: res.status, text, headers: res.headers };
+  }
+  if (contentType.includes('application/pdf')) {
+    const buf = Buffer.from(await res.arrayBuffer());
+    return { status: res.status, buffer: buf, headers: res.headers };
   }
   const json = await res.json();
   return { status: res.status, data: json, headers: res.headers };
@@ -309,7 +314,27 @@ async function runTests() {
       assert.strictEqual(reg.status, 201);
       createdRegId = reg.data.data.registration.id;
       createdTicketCode = reg.data.data.registration.ticketCode;
+      const createdQrPayload = reg.data.data.registration.qrPayload;
       assert.ok(createdTicketCode.startsWith('TKT-'));
+      assert.ok(createdQrPayload.startsWith(`CP1:${createdTicketCode}:`));
+      assert.ok(reg.data.data.registration.qrDataUrl.startsWith('data:image/png;base64,'));
+      assert.strictEqual(reg.data.data.emailStatus.sent, true);
+
+      // PDF ticket download & email resend with strict ownership enforcement
+      const pdfRes = await api('GET', `/api/registrations/${createdRegId}/ticket-pdf`, { token: attendeeToken });
+      assert.strictEqual(pdfRes.status, 200);
+      assert.ok(pdfRes.headers.get('content-type').includes('application/pdf'));
+      assert.strictEqual(pdfRes.buffer.subarray(0, 5).toString('ascii'), '%PDF-');
+
+      const forbiddenPdf = await api('GET', `/api/registrations/${createdRegId}/ticket-pdf`, { token: attendee2Token });
+      assert.strictEqual(forbiddenPdf.status, 403);
+
+      const resendRes = await api('POST', `/api/registrations/${createdRegId}/resend-email`, { token: attendeeToken });
+      assert.strictEqual(resendRes.status, 200);
+      assert.strictEqual(resendRes.data.data.emailStatus.sent, true);
+
+      const forbiddenResend = await api('POST', `/api/registrations/${createdRegId}/resend-email`, { token: attendee2Token });
+      assert.strictEqual(forbiddenResend.status, 403);
 
       // Duplicate registration prevented (409)
       const dupReg = await api('POST', '/api/registrations', {
@@ -355,6 +380,12 @@ async function runTests() {
         body: { eventId: createdEventId, ticketCode: 'TKT-FAKE-0000' },
       });
       assert.strictEqual(invalidCode.status, 404);
+
+      const tamperedQr = await api('POST', '/api/check-ins', {
+        token: orgToken,
+        body: { eventId: createdEventId, ticketCode: `CP1:${createdTicketCode}:BADSIGNATURE` },
+      });
+      assert.strictEqual(tamperedQr.status, 400);
 
       const okCheckIn = await api('POST', '/api/check-ins', {
         token: orgToken,

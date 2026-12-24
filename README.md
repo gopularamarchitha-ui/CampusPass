@@ -89,6 +89,15 @@ JWT_SECRET=replace_with_a_long_random_secret_key_at_least_32_chars
 JWT_EXPIRES_IN=7d
 MAX_POSTER_SIZE_MB=2
 UPLOAD_DIR=./uploads/posters
+
+# Email / SMTP Configuration (Nodemailer)
+# Leave SMTP_HOST/USER/PASS blank to use automatic Ethereal test preview in development
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your_email@gmail.com
+SMTP_PASS=your_16_char_app_password
+SMTP_FROM=your_email@gmail.com
 ```
 
 ---
@@ -165,7 +174,9 @@ All seeded demo accounts use the password **`Demo@1234`**:
 | `DELETE` | `/api/ticket-types/:id` | JWT | `admin`, owning `organiser` | Navya (`ticketTypeRoutes`) / Architha (`ticketTypeController`) |
 | `GET` | `/api/registrations` | JWT | `admin`, `organiser`, `attendee` (scoped) | Navya (`registrationRoutes`) / Architha (`registrationController`) |
 | `GET` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) |
+| `GET` | `/api/registrations/:id/ticket-pdf` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`, `ticketPdf`) |
 | `POST` | `/api/registrations` | JWT | `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) / Srisanth (`registrationValidator`) |
+| `POST` | `/api/registrations/:id/resend-email` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`, `emailService`) / Architha (`registrationController`) |
 | `PUT` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) / Srisanth (`registrationValidator`) |
 | `DELETE` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) |
 | `GET` | `/api/check-ins` | JWT | `admin`, owning `organiser` | Navya (`checkInRoutes`) / Architha (`checkInController`) |
@@ -201,5 +212,6 @@ npm run test:mongodb    # Runs 8 Phase 2 MongoDB integration suites
 - Recommended team branches: `feat/akash-middleware-auth`, `feat/spandana-database-models`, `feat/architha-controllers-logic`, `feat/srisanth-validation`, `feat/navya-routes-frontend`.
 
 ## Known Limitations
-- Payment gateway settlement and automated email dispatch are out of scope; ticket prices are tracked for display and reporting.
+- Payment gateway settlement is out of scope; ticket prices are tracked for display and reporting.
+- When SMTP credentials are not configured in `.env`, Nodemailer automatically falls back to Ethereal test email preview URLs logged on the server.
 - Each member should commit their assigned files on their own GitHub branch using their own Git account.

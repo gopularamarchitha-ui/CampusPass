@@ -4,6 +4,7 @@
 const AppError = require('../utils/AppError');
 const { sendSuccess } = require('../utils/response');
 const { getRepos } = require('../services/repoFactory');
+const { parseAndVerifyTicketInput } = require('../utils/ticketQr');
 
 async function verifyCheckInAuthority(repos, eventId, user) {
   const event = await repos.events.findById(eventId);
@@ -73,7 +74,12 @@ async function createCheckIn(req, res, next) {
 
     await verifyCheckInAuthority(repos, eventId, req.user);
 
-    const registration = await repos.registrations.findByTicketCode(ticketCode.trim());
+    const parsed = parseAndVerifyTicketInput(ticketCode);
+    if (!parsed.valid) {
+      return next(new AppError(parsed.reason, 400));
+    }
+
+    const registration = await repos.registrations.findByTicketCode(parsed.ticketCode);
     if (!registration) {
       return next(new AppError('Invalid ticket code. No registration matches this ticket.', 404));
     }

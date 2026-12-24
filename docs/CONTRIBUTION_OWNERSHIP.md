@@ -100,6 +100,8 @@ Every tracked source, configuration, test, and documentation file in the reposit
 - `server/controllers/exportController.js`
 - `server/utils/response.js`
 - `server/utils/ticketCode.js`
+- `server/utils/ticketQr.js`
+- `server/utils/ticketPdf.js`
 - `docs/viva/03_Gopularam_Architha_Viva.md`
 
 ---
@@ -153,6 +155,7 @@ Every tracked source, configuration, test, and documentation file in the reposit
 - `server/routes/checkInRoutes.js`
 - `server/middleware/uploadMiddleware.js`
 - `server/streams/attendeeCsvStream.js`
+- `server/utils/emailService.js`
 - `server/app.js`
 - `server/server.js`
 - `server/package.json`

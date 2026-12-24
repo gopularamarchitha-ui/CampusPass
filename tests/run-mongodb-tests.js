@@ -13,6 +13,7 @@ const serverDir = path.resolve(__dirname, '../server');
 const jwt = require(path.resolve(serverDir, 'node_modules/jsonwebtoken'));
 const { MongoMemoryServer } = require(path.resolve(serverDir, 'node_modules/mongodb-memory-server'));
 
+process.env.NODE_ENV = 'test';
 process.env.DB_PHASE = 'mongodb';
 process.env.JWT_SECRET = 'test_jwt_secret_for_phase2_suite_32chars';
 
@@ -47,6 +48,9 @@ async function api(method, endpoint, { token = null, body = null, isFormData = f
   if (res.status === 204) return { status: 204, data: null, headers: res.headers };
   if (contentType.includes('text/csv')) {
     return { status: res.status, text: await res.text(), headers: res.headers };
+  }
+  if (contentType.includes('application/pdf')) {
+    return { status: res.status, buffer: Buffer.from(await res.arrayBuffer()), headers: res.headers };
   }
   return { status: res.status, data: await res.json(), headers: res.headers };
 }
@@ -232,6 +236,15 @@ async function runTests() {
       assert.strictEqual(reg.status, 201);
       createdRegId = reg.data.data.registration.id;
       createdTicketCode = reg.data.data.registration.ticketCode;
+      assert.ok(reg.data.data.registration.qrDataUrl.startsWith('data:image/png;base64,'));
+      assert.strictEqual(reg.data.data.emailStatus.sent, true);
+
+      const pdfRes = await api('GET', `/api/registrations/${createdRegId}/ticket-pdf`, { token: attendeeToken });
+      assert.strictEqual(pdfRes.status, 200);
+      assert.strictEqual(pdfRes.buffer.subarray(0, 5).toString('ascii'), '%PDF-');
+
+      const resendRes = await api('POST', `/api/registrations/${createdRegId}/resend-email`, { token: attendeeToken });
+      assert.strictEqual(resendRes.status, 200);
 
       const dup = await api('POST', '/api/registrations', {
         token: attendeeToken,
@@ -256,6 +269,12 @@ async function runTests() {
     });
 
     await check('Check-in workflow, duplicate check-in prevention & stats in MongoDB', async () => {
+      const tampered = await api('POST', '/api/check-ins', {
+        token: orgToken,
+        body: { eventId: createdEventId, ticketCode: `CP1:${createdTicketCode}:INVALID` },
+      });
+      assert.strictEqual(tampered.status, 400);
+
       const ci = await api('POST', '/api/check-ins', {
         token: orgToken,
         body: { eventId: createdEventId, ticketCode: createdTicketCode, notes: 'Verified ID' },

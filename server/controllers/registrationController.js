@@ -1,9 +1,35 @@
 /**
- * Module Owner: Gopularam Architha (Ticket Types & Registrations)
+ * Module Owner: Gopularam Architha (Controllers & Business Logic)
  */
 const AppError = require('../utils/AppError');
 const { sendSuccess } = require('../utils/response');
 const { getRepos } = require('../services/repoFactory');
+const { buildQrPayload, generateQrDataUrl } = require('../utils/ticketQr');
+const { generateTicketPdfBuffer } = require('../utils/ticketPdf');
+const { sendTicketEmail } = require('../utils/emailService');
+
+async function assertCanAccessRegistration(repos, registration, user) {
+  if (user.role === 'attendee' && String(registration.userId) !== String(user.id)) {
+    throw new AppError('You are not permitted to access another attendee registration.', 403);
+  }
+
+  if (user.role === 'organiser' && String(registration.userId) !== String(user.id)) {
+    const event = await repos.events.findById(registration.eventId);
+    const isOrganiserOwner =
+      event &&
+      (String(event.createdBy) === String(user.id) ||
+        String(event.clubOrganiserId) === String(user.id));
+    if (!isOrganiserOwner) {
+      throw new AppError('You are not permitted to access registrations for this event.', 403);
+    }
+  }
+}
+
+async function enrichWithQr(registration) {
+  const qrPayload = buildQrPayload(registration.ticketCode);
+  const qrDataUrl = await generateQrDataUrl(registration.ticketCode);
+  return { ...registration, qrPayload, qrDataUrl };
+}
 
 async function getRegistrations(req, res, next) {
   try {
@@ -25,7 +51,8 @@ async function getRegistrations(req, res, next) {
       if (req.query.userId) filter.userId = req.query.userId;
     }
 
-    const registrations = await repos.registrations.findAll(filter);
+    const rawList = await repos.registrations.findAll(filter);
+    const registrations = await Promise.all(rawList.map(enrichWithQr));
     return sendSuccess(res, 200, 'Registrations fetched successfully.', { registrations });
   } catch (err) {
     return next(err);
@@ -40,22 +67,9 @@ async function getRegistrationById(req, res, next) {
       return next(new AppError('Registration not found.', 404));
     }
 
-    if (req.user.role === 'attendee' && String(registration.userId) !== String(req.user.id)) {
-      return next(new AppError('You are not permitted to view another attendee registration.', 403));
-    }
-
-    if (req.user.role === 'organiser' && String(registration.userId) !== String(req.user.id)) {
-      const event = await repos.events.findById(registration.eventId);
-      const isOrganiserOwner =
-        event &&
-        (String(event.createdBy) === String(req.user.id) ||
-          String(event.clubOrganiserId) === String(req.user.id));
-      if (!isOrganiserOwner) {
-        return next(new AppError('You are not permitted to view registrations for this event.', 403));
-      }
-    }
-
-    return sendSuccess(res, 200, 'Registration fetched successfully.', { registration });
+    await assertCanAccessRegistration(repos, registration, req.user);
+    const enriched = await enrichWithQr(registration);
+    return sendSuccess(res, 200, 'Registration fetched successfully.', { registration: enriched });
   } catch (err) {
     return next(err);
   }
@@ -72,7 +86,79 @@ async function createRegistration(req, res, next) {
       userId: req.user.id,
     });
 
-    return sendSuccess(res, 201, 'Event registration confirmed.', { registration });
+    const enriched = await enrichWithQr(registration);
+
+    let emailStatus;
+    try {
+      const pdfBuffer = await generateTicketPdfBuffer(registration);
+      emailStatus = await sendTicketEmail(registration, pdfBuffer, { throwOnError: false });
+    } catch (pdfOrMailErr) {
+      emailStatus = {
+        sent: false,
+        mode: 'failed',
+        error: pdfOrMailErr.message,
+        message: 'Booking confirmed, but automatic email delivery failed. You can download your PDF or resend the email from My Tickets.',
+      };
+    }
+
+    return sendSuccess(res, 201, 'Event registration confirmed.', {
+      registration: enriched,
+      emailStatus,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function downloadTicketPdf(req, res, next) {
+  try {
+    const repos = getRepos();
+    const registration = await repos.registrations.findById(req.params.id);
+    if (!registration) {
+      return next(new AppError('Registration not found.', 404));
+    }
+
+    await assertCanAccessRegistration(repos, registration, req.user);
+    const pdfBuffer = await generateTicketPdfBuffer(registration);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="CampusPass-${registration.ticketCode}.pdf"`
+    );
+    return res.status(200).send(pdfBuffer);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function resendTicketEmail(req, res, next) {
+  try {
+    const repos = getRepos();
+    const registration = await repos.registrations.findById(req.params.id);
+    if (!registration) {
+      return next(new AppError('Registration not found.', 404));
+    }
+
+    await assertCanAccessRegistration(repos, registration, req.user);
+
+    if (registration.status !== 'confirmed') {
+      return next(new AppError('Only confirmed registrations can be emailed as tickets.', 400));
+    }
+
+    const pdfBuffer = await generateTicketPdfBuffer(registration);
+    const emailStatus = await sendTicketEmail(registration, pdfBuffer, { throwOnError: false });
+
+    if (!emailStatus.sent) {
+      return next(
+        new AppError(
+          `Could not deliver ticket email (${emailStatus.error || 'SMTP unavailable'}). You can still download your PDF directly.`,
+          502
+        )
+      );
+    }
+
+    return sendSuccess(res, 200, emailStatus.message, { emailStatus });
   } catch (err) {
     return next(err);
   }
@@ -152,6 +238,8 @@ module.exports = {
   getRegistrations,
   getRegistrationById,
   createRegistration,
+  downloadTicketPdf,
+  resendTicketEmail,
   updateRegistration,
   deleteRegistration,
 };

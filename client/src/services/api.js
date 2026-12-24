@@ -26,4 +26,19 @@ export function extractErrorMessage(err, fallback = 'Something went wrong. Pleas
   return err?.message || fallback;
 }
 
+export async function downloadTicketPdfFile(registrationId, ticketCode) {
+  const res = await api.get(`/registrations/${registrationId}/ticket-pdf`, {
+    responseType: 'blob',
+  });
+  const blob = new Blob([res.data], { type: 'application/pdf' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `CampusPass-${ticketCode}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 export default api;

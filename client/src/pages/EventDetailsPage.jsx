@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Calendar, MapPin, Building2, Clock, Ticket, ArrowLeft, CheckCircle2, Sparkles, Users } from 'lucide-react';
+import { Calendar, MapPin, Building2, Clock, Ticket, ArrowLeft, CheckCircle2, Sparkles, Users, Download, Mail } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import StatusBadge from '../components/StatusBadge';
 import AlertBanner from '../components/AlertBanner';
 import TicketQrSvg from '../components/TicketQrSvg';
 import LoadingSpinner from '../components/LoadingSpinner';
-import api, { extractErrorMessage } from '../services/api';
+import api, { downloadTicketPdfFile, extractErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function EventDetailsPage() {
@@ -20,6 +20,7 @@ export default function EventDetailsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
+  const [emailStatus, setEmailStatus] = useState(null);
 
   async function fetchDetails() {
     setLoading(true);
@@ -55,6 +56,7 @@ export default function EventDetailsPage() {
         ticketTypeId: selectedTicketId,
       });
       setConfirmation(res.data.data.registration);
+      setEmailStatus(res.data.data.emailStatus || null);
       await fetchDetails();
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not complete registration.'));
@@ -189,16 +191,46 @@ export default function EventDetailsPage() {
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, background: '#ffffff', padding: 12, borderRadius: 10, border: '1px solid #a7f3d0' }}>
                     <div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Your Unique Ticket Code</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Your Unique Ticket ID</div>
                       <code style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--primary)' }}>
                         {confirmation.ticketCode}
                       </code>
                     </div>
-                    <TicketQrSvg code={confirmation.ticketCode} size={66} />
+                    {confirmation.qrDataUrl ? (
+                      <img
+                        src={confirmation.qrDataUrl}
+                        alt={`QR code for ${confirmation.ticketCode}`}
+                        style={{ width: 72, height: 72, borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff' }}
+                      />
+                    ) : (
+                      <TicketQrSvg code={confirmation.ticketCode} size={66} />
+                    )}
                   </div>
-                  <Link to="/attendee" className="btn btn-soft btn-sm">
-                    View My Passes &amp; Tickets
-                  </Link>
+
+                  {emailStatus && (
+                    <div style={{ fontSize: '0.84rem', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <Mail size={15} />
+                      <span>{emailStatus.message}</span>
+                      {emailStatus.previewUrl && (
+                        <a href={emailStatus.previewUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
+                          Open Email Preview
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => downloadTicketPdfFile(confirmation.id, confirmation.ticketCode)}
+                    >
+                      <Download size={14} /> Download PDF Ticket
+                    </button>
+                    <Link to="/attendee" className="btn btn-soft btn-sm">
+                      View My Tickets
+                    </Link>
+                  </div>
                 </motion.div>
               )}
 

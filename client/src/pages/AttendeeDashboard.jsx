@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Ticket, Calendar, MapPin, Compass, Copy, Check, CheckCircle2 } from 'lucide-react';
+import { Ticket, Calendar, MapPin, Compass, Copy, Check, CheckCircle2, Download, Mail, User } from 'lucide-react';
 import DashboardLayout from '../layouts/DashboardLayout';
 import AlertBanner from '../components/AlertBanner';
 import StatusBadge from '../components/StatusBadge';
@@ -9,7 +9,7 @@ import EventCard from '../components/EventCard';
 import TicketQrSvg from '../components/TicketQrSvg';
 import { DashboardSkeleton } from '../components/LoadingSkeleton';
 import { staggerContainerVariants, staggerItemVariants } from '../components/MotionPrimitives';
-import api, { extractErrorMessage } from '../services/api';
+import api, { downloadTicketPdfFile, extractErrorMessage } from '../services/api';
 
 const NAV_ITEMS = [
   { id: 'tickets', label: 'My Tickets', icon: Ticket },
@@ -23,6 +23,7 @@ export default function AttendeeDashboard() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState({ type: '', text: '' });
   const [copiedId, setCopiedId] = useState(null);
+  const [busyActionId, setBusyActionId] = useState(null);
 
   async function loadAttendeeData() {
     setLoading(true);
@@ -55,6 +56,36 @@ export default function AttendeeDashboard() {
     }
   }
 
+  async function handleDownloadPdf(reg) {
+    setBusyActionId(`pdf-${reg.id}`);
+    try {
+      await downloadTicketPdfFile(reg.id, reg.ticketCode);
+      setNotice({ type: 'success', text: `Downloaded PDF ticket ${reg.ticketCode}.` });
+    } catch (err) {
+      setNotice({ type: 'error', text: extractErrorMessage(err, 'Could not download ticket PDF.') });
+    } finally {
+      setBusyActionId(null);
+    }
+  }
+
+  async function handleResendEmail(reg) {
+    setBusyActionId(`mail-${reg.id}`);
+    setNotice({ type: '', text: '' });
+    try {
+      const res = await api.post(`/registrations/${reg.id}/resend-email`);
+      const previewUrl = res.data.data?.emailStatus?.previewUrl;
+      const msg = res.data.message || `Ticket PDF sent to ${reg.attendeeEmail}.`;
+      setNotice({
+        type: 'success',
+        text: previewUrl ? `${msg} (Test preview: ${previewUrl})` : msg,
+      });
+    } catch (err) {
+      setNotice({ type: 'error', text: extractErrorMessage(err, 'Could not resend ticket email.') });
+    } finally {
+      setBusyActionId(null);
+    }
+  }
+
   function handleCopyCode(regId, code) {
     navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedId(regId);
@@ -68,7 +99,7 @@ export default function AttendeeDashboard() {
   return (
     <DashboardLayout
       title="Attendee Portal"
-      subtitle="View your digital event passes, unique check-in codes, and upcoming campus events."
+      subtitle="View your digital event passes, download PDF tickets, or resend them to your email."
       navItems={NAV_ITEMS}
       activeTab={tab}
       onSelectTab={setTab}
@@ -168,7 +199,7 @@ export default function AttendeeDashboard() {
                     >
                       <div>
                         <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                          CHECK-IN TICKET CODE
+                          UNIQUE TICKET ID
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                           <code style={{ fontSize: '1.12rem', fontWeight: 700, color: 'var(--primary)' }}>
@@ -190,10 +221,28 @@ export default function AttendeeDashboard() {
                         </div>
                       </div>
 
-                      <TicketQrSvg code={reg.ticketCode} size={74} />
+                      {reg.qrDataUrl ? (
+                        <img
+                          src={reg.qrDataUrl}
+                          alt={`QR code for ${reg.ticketCode}`}
+                          style={{
+                            width: 78,
+                            height: 78,
+                            borderRadius: 8,
+                            border: '1px solid #cbd5e1',
+                            background: '#ffffff',
+                            flexShrink: 0,
+                          }}
+                        />
+                      ) : (
+                        <TicketQrSvg code={reg.ticketCode} size={74} />
+                      )}
                     </div>
 
-                    <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    <div style={{ fontSize: '0.87rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <User size={14} color="var(--primary)" /> {reg.attendeeName} ({reg.attendeeEmail})
+                      </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                         <Calendar size={14} color="var(--primary)" /> {new Date(reg.eventDate).toLocaleString()}
                       </div>
@@ -202,7 +251,29 @@ export default function AttendeeDashboard() {
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 6 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 'auto', paddingTop: 6 }}>
+                      {reg.status === 'confirmed' && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={busyActionId === `pdf-${reg.id}`}
+                            onClick={() => handleDownloadPdf(reg)}
+                          >
+                            <Download size={14} />{' '}
+                            {busyActionId === `pdf-${reg.id}` ? 'Downloading...' : 'Download PDF'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-soft btn-sm"
+                            disabled={busyActionId === `mail-${reg.id}`}
+                            onClick={() => handleResendEmail(reg)}
+                          >
+                            <Mail size={14} />{' '}
+                            {busyActionId === `mail-${reg.id}` ? 'Sending...' : 'Resend Email'}
+                          </button>
+                        </>
+                      )}
                       <Link to={`/events/${reg.eventId}`} className="btn btn-secondary btn-sm">
                         View Event
                       </Link>
@@ -212,7 +283,7 @@ export default function AttendeeDashboard() {
                           className="btn btn-danger btn-sm"
                           onClick={() => handleCancelRegistration(reg.id)}
                         >
-                          Cancel Registration
+                          Cancel
                         </button>
                       )}
                     </div>

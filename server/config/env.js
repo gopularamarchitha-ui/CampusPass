@@ -15,6 +15,12 @@ const env = {
   maxPosterSizeMb: Number(process.env.MAX_POSTER_SIZE_MB) || 2,
   uploadDir: path.resolve(__dirname, '..', process.env.UPLOAD_DIR || './uploads/posters'),
   logsDir: path.resolve(__dirname, '../logs'),
+  smtpHost: process.env.SMTP_HOST || '',
+  smtpPort: Number(process.env.SMTP_PORT) || 587,
+  smtpSecure: String(process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',
+  smtpUser: process.env.SMTP_USER || '',
+  smtpPass: process.env.SMTP_PASS || '',
+  smtpFrom: process.env.SMTP_FROM || '',
 };
 
 if (!process.env.JWT_SECRET && env.nodeEnv === 'production') {

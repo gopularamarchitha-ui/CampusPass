@@ -130,14 +130,14 @@ export default function CheckInPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="ci-code">Ticket Code</label>
+                <label className="form-label" htmlFor="ci-code">Ticket ID or Scanned QR Code</label>
                 <input
                   id="ci-code"
                   className="form-control"
                   style={{ fontFamily: 'monospace', fontSize: '1rem', fontWeight: 600 }}
                   value={ticketCode}
                   onChange={(e) => setTicketCode(e.target.value.toUpperCase())}
-                  placeholder="e.g., TKT-1-9F3A7B1C"
+                  placeholder="e.g., TKT-1-9F3A7B1C or CP1:TKT-..."
                   required
                 />
               </div>

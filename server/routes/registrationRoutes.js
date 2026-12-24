@@ -13,7 +13,9 @@ router.use(authenticate);
 
 router.get('/', authorize('admin', 'organiser', 'attendee'), registrationController.getRegistrations);
 router.get('/:id', authorize('admin', 'organiser', 'attendee'), registrationController.getRegistrationById);
+router.get('/:id/ticket-pdf', authorize('admin', 'organiser', 'attendee'), registrationController.downloadTicketPdf);
 router.post('/', authorize('attendee'), createRegistrationValidator, validateRequest, registrationController.createRegistration);
+router.post('/:id/resend-email', authorize('admin', 'organiser', 'attendee'), registrationController.resendTicketEmail);
 router.put('/:id', authorize('admin', 'organiser', 'attendee'), updateRegistrationValidator, validateRequest, registrationController.updateRegistration);
 router.delete('/:id', authorize('admin', 'organiser', 'attendee'), registrationController.deleteRegistration);
 
