@@ -12,7 +12,7 @@ const smtpPass = smtpHost.toLowerCase().includes('gmail')
 const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173',
   dbPhase: (process.env.DB_PHASE || 'sqlite').toLowerCase(),
   sqliteDbPath: path.resolve(__dirname, '..', process.env.SQLITE_DB_PATH || './database/sqlite/college_events.db'),
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/college_event_ticketing',

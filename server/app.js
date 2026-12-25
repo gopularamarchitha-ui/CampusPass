@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -18,11 +19,28 @@ const registrationRoutes = require('./routes/registrationRoutes');
 const checkInRoutes = require('./routes/checkInRoutes');
 
 const app = express();
+app.set('trust proxy', 1);
 
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", 'https://accounts.google.com'],
+        frameSrc: ["'self'", 'https://accounts.google.com'],
+        connectSrc: ["'self'", 'https://accounts.google.com'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com'],
+        fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+      },
+    },
+  })
+);
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin: env.clientUrl.split(',').map((origin) => origin.trim()).filter(Boolean),
     credentials: true,
   })
 );
@@ -48,6 +66,24 @@ app.use('/api/events', eventRoutes);
 app.use('/api/ticket-types', ticketTypeRoutes);
 app.use('/api/registrations', registrationRoutes);
 app.use('/api/check-ins', checkInRoutes);
+
+app.use('/api', (req, res, next) => {
+  next(new AppError(`Route not found: ${req.method} ${req.originalUrl}`, 404));
+});
+
+app.use('/uploads', (req, res, next) => {
+  next(new AppError(`File not found: ${req.method} ${req.originalUrl}`, 404));
+});
+
+const clientDistPath = path.resolve(__dirname, '../client/dist');
+const clientIndexPath = path.join(clientDistPath, 'index.html');
+
+if (env.nodeEnv !== 'test' && fs.existsSync(clientIndexPath)) {
+  app.use(express.static(clientDistPath));
+  app.get('*', (req, res) => {
+    res.sendFile(clientIndexPath);
+  });
+}
 
 app.use((req, res, next) => {
   next(new AppError(`Route not found: ${req.method} ${req.originalUrl}`, 404));
