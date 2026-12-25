@@ -1,0 +1,516 @@
+{
+  "info": {
+    "name": "College Event Ticketing & Check-in API (AIML 2B LG-3)",
+    "description": "Complete Postman collection covering Phase 1 (SQLite) and Phase 2 (MongoDB) with success and failure test cases for every endpoint.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Health Check",
+      "item": [
+        {
+          "name": "GET /api/health (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Auth & Users (Gollagari Akash Reddy)",
+      "item": [
+        {
+          "name": "Register Attendee (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Student\",\n  \"email\": \"postman.student@college.edu\",\n  \"password\": \"Student@123\",\n  \"role\": \"attendee\",\n  \"studentId\": \"24AIML55\",\n  \"department\": \"AIML\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Register Invalid Input (400 Bad Request)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"A\",\n  \"email\": \"not-an-email\",\n  \"password\": \"123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login Admin (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Login 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('adminToken', json.data.token);",
+                  "pm.environment.set('token', json.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@college.edu\",\n  \"password\": \"Demo@1234\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login Organiser (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.environment.set('organiserToken', json.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"organiser@college.edu\",\n  \"password\": \"Demo@1234\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login Attendee (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.environment.set('attendeeToken', json.data.token);",
+                  "pm.environment.set('userId', json.data.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"attendee@college.edu\",\n  \"password\": \"Demo@1234\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login Wrong Password (401 Unauthorized)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"attendee@college.edu\",\n  \"password\": \"WrongPass\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User Profile (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Get Current User Missing Token (401 Unauthorized)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "List All Users as Admin (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "List All Users as Attendee (403 Forbidden)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Update User Role as Admin (200 OK)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"role\": \"attendee\"\n}" },
+            "url": "{{baseUrl}}/api/users/{{userId}}/role"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Clubs & Events + Poster Upload (Gongupally Spandana)",
+      "item": [
+        {
+          "name": "List Clubs (200 OK)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/clubs" }
+        },
+        {
+          "name": "Create Club as Organiser (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data?.club?.id) pm.environment.set('clubId', json.data.club.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CyberSec Campus Club\",\n  \"description\": \"Ethical hacking, CTF competitions, and application security workshops.\",\n  \"category\": \"Technology\"\n}"
+            },
+            "url": "{{baseUrl}}/api/clubs"
+          }
+        },
+        {
+          "name": "Create Club as Attendee (403 Forbidden)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{attendeeToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Blocked Club\",\n  \"description\": \"Should be rejected by RBAC middleware.\",\n  \"category\": \"Technology\"\n}"
+            },
+            "url": "{{baseUrl}}/api/clubs"
+          }
+        },
+        {
+          "name": "Update Club (200 OK)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"category\": \"Security\"\n}" },
+            "url": "{{baseUrl}}/api/clubs/{{clubId}}"
+          }
+        },
+        {
+          "name": "Create Event as Organiser (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data?.event?.id) pm.environment.set('eventId', json.data.event.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clubId\": \"{{clubId}}\",\n  \"title\": \"Capture The Flag Bootcamp\",\n  \"description\": \"Practical web exploitation, cryptography, and defensive security lab.\",\n  \"category\": \"Workshop\",\n  \"venue\": \"Auditorium B\",\n  \"eventDate\": \"2027-07-15T10:00:00.000Z\",\n  \"registrationDeadline\": \"2027-07-14T23:59:00.000Z\",\n  \"status\": \"published\"\n}"
+            },
+            "url": "{{baseUrl}}/api/events"
+          }
+        },
+        {
+          "name": "Create Event Invalid Deadline (400 Bad Request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clubId\": \"{{clubId}}\",\n  \"title\": \"Invalid Date Event\",\n  \"description\": \"Deadline is after eventDate so validator rejects it.\",\n  \"category\": \"Workshop\",\n  \"venue\": \"Room 101\",\n  \"eventDate\": \"2027-07-10T10:00:00.000Z\",\n  \"registrationDeadline\": \"2027-07-12T10:00:00.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/api/events"
+          }
+        },
+        {
+          "name": "Get Event By ID (200 OK)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/events/{{eventId}}" }
+        },
+        {
+          "name": "Upload Event Poster (200 OK - Attach PNG/JPG under field 'poster')",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{organiserToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "poster", "type": "file", "src": "sample-data/sample-poster.png" }]
+            },
+            "url": "{{baseUrl}}/api/events/{{eventId}}/poster"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Ticket Types & Registrations (Gopularam Architha)",
+      "item": [
+        {
+          "name": "Create Ticket Type (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data?.ticketType?.id) pm.environment.set('ticketTypeId', json.data.ticketType.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"name\": \"Student Pass\",\n  \"description\": \"Standard student workshop seat\",\n  \"price\": 0,\n  \"quantity\": 50\n}"
+            },
+            "url": "{{baseUrl}}/api/ticket-types"
+          }
+        },
+        {
+          "name": "List Ticket Types for Event (200 OK)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/ticket-types?eventId={{eventId}}" }
+        },
+        {
+          "name": "Register for Event as Attendee (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data?.registration?.id) {",
+                  "  pm.environment.set('registrationId', json.data.registration.id);",
+                  "  pm.environment.set('ticketCode', json.data.registration.ticketCode);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{attendeeToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"ticketTypeId\": \"{{ticketTypeId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/registrations"
+          }
+        },
+        {
+          "name": "Duplicate Registration Attempt (409 Conflict)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{attendeeToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"ticketTypeId\": \"{{ticketTypeId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/registrations"
+          }
+        },
+        {
+          "name": "Get My Registrations (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/registrations"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Check-ins (Gunukuntla Srisanth Reddy)",
+      "item": [
+        {
+          "name": "Check In Attendee with Ticket Code (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data?.checkIn?.id) pm.environment.set('checkInId', json.data.checkIn.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"ticketCode\": \"{{ticketCode}}\",\n  \"notes\": \"Gate check-in verified\"\n}"
+            },
+            "url": "{{baseUrl}}/api/check-ins"
+          }
+        },
+        {
+          "name": "Duplicate Check-in Attempt (409 Conflict)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"ticketCode\": \"{{ticketCode}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/check-ins"
+          }
+        },
+        {
+          "name": "Invalid Ticket Code (404 Not Found)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"ticketCode\": \"TKT-INVALID-9999\"\n}"
+            },
+            "url": "{{baseUrl}}/api/check-ins"
+          }
+        },
+        {
+          "name": "Attendee Role Attempting Check-in (403 Forbidden)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{attendeeToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"ticketCode\": \"{{ticketCode}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/check-ins"
+          }
+        },
+        {
+          "name": "Get Event Check-in Stats (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{organiserToken}}" }],
+            "url": "{{baseUrl}}/api/check-ins/stats/{{eventId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Event Query API & CSV Export (Jayavarapu Navya Sree)",
+      "item": [
+        {
+          "name": "Query Events Unauthenticated (401 Unauthorized)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/events" }
+        },
+        {
+          "name": "Query Events Search + Category + Pagination (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/events?search=bootcamp&category=Workshop&sortBy=seatsLeft&order=asc&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Query Events Date Range + Club Filter (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/events?club={{clubId}}&startDate=2027-01-01&endDate=2027-12-31&sortBy=date&order=asc"
+          }
+        },
+        {
+          "name": "Query Events Invalid sortBy (400 Bad Request)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/events?sortBy=unknownField"
+          }
+        },
+        {
+          "name": "Export Event Attendees CSV Stream (200 text/csv)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{organiserToken}}" }],
+            "url": "{{baseUrl}}/api/events/{{eventId}}/attendees/export"
+          }
+        },
+        {
+          "name": "Export Attendees CSV as Attendee (403 Forbidden)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/events/{{eventId}}/attendees/export"
+          }
+        }
+      ]
+    }
+  ]
+}
