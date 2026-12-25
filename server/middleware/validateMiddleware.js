@@ -1,0 +1,16 @@
+const { validationResult } = require('express-validator');
+const AppError = require('../utils/AppError');
+
+function validateRequest(req, res, next) {
+  const result = validationResult(req);
+  if (!result.isEmpty()) {
+    const errors = result.array().map((item) => ({
+      field: item.path || item.param,
+      message: item.msg,
+    }));
+    return next(new AppError('Request validation failed.', 400, errors));
+  }
+  return next();
+}
+
+module.exports = validateRequest;
