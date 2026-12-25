@@ -97,6 +97,8 @@ SMTP_SECURE=false
 SMTP_USER=your_email@gmail.com
 SMTP_PASS=your_16_char_gmail_app_password
 SMTP_FROM=your_email@gmail.com
+# Optional HTTPS email API (recommended for Render Free Tier where SMTP ports 587/465 are blocked):
+BREVO_API_KEY=your_brevo_api_key
 USE_ETHEREAL_TEST=false
 ```
 

@@ -27,6 +27,7 @@ const env = {
   smtpUser: (process.env.SMTP_USER || '').trim(),
   smtpPass,
   smtpFrom: (process.env.SMTP_FROM || '').trim(),
+  brevoApiKey: (process.env.BREVO_API_KEY || '').trim(),
   useEtherealTest: String(process.env.USE_ETHEREAL_TEST || 'false').toLowerCase() === 'true',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
 };

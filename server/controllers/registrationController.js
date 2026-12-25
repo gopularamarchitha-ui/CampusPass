@@ -159,7 +159,7 @@ async function resendTicketEmail(req, res, next) {
     }
 
     const resendMessage =
-      emailStatus.mode === 'smtp'
+      emailStatus.mode === 'smtp' || emailStatus.mode === 'brevo'
         ? `Ticket email sent successfully to ${registration.attendeeEmail}.`
         : emailStatus.message;
 

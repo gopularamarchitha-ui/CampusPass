@@ -14,7 +14,12 @@ const PLACEHOLDER_VALUES = new Set([
   'your_16_char_app_password',
   'your_16_char_gmail_app_password',
   'replace_with_gmail_app_password',
+  'your_brevo_api_key',
 ]);
+
+function hasBrevoConfigured() {
+  return Boolean(env.brevoApiKey) && !PLACEHOLDER_VALUES.has(env.brevoApiKey.toLowerCase());
+}
 
 function validateSmtpConfig() {
   const missing = [];
@@ -51,6 +56,12 @@ function logSmtpStartupStatus() {
 
   if (env.useEtherealTest && env.nodeEnv !== 'production') {
     console.log('[Email] Explicit Ethereal test mode enabled (USE_ETHEREAL_TEST=true).');
+    return;
+  }
+
+  if (hasBrevoConfigured()) {
+    const senderEmail = env.smtpFrom || env.smtpUser || '(missing sender email)';
+    console.log(`[Email] Brevo HTTPS email API ready (sender: ${senderEmail})`);
     return;
   }
 
@@ -104,6 +115,10 @@ async function getTransporter() {
       port: env.smtpPort,
       secure: env.smtpSecure,
       requireTLS: env.smtpPort === 587 && !env.smtpSecure,
+      family: 4,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: {
         user: env.smtpUser,
         pass: env.smtpPass,
@@ -121,10 +136,23 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-function buildTicketEmailHtml(registration) {
+function buildTicketEmailHtml(registration, { includeInlineCid = true } = {}) {
   const formattedDate = registration.eventDate
     ? new Date(registration.eventDate).toLocaleString()
     : 'TBA';
+
+  const qrBlock = includeInlineCid
+    ? `
+            <div style="margin:12px auto;">
+              <img
+                src="cid:ticket-qr@campuspass"
+                alt="QR code for ${escapeHtml(registration.ticketCode)}"
+                width="170"
+                height="170"
+                style="display:block; margin:0 auto; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; padding:6px;"
+              />
+            </div>`
+    : `<p style="margin:10px 0 4px; font-size:13px; color:#334155;">Your scannable QR code PNG and PDF ticket are attached to this email.</p>`;
 
   return `
     <div style="font-family: Arial, sans-serif; background:#f8faff; padding:24px; color:#0f172a;">
@@ -137,19 +165,11 @@ function buildTicketEmailHtml(registration) {
           <p style="margin:0 0 14px;">Hi <strong>${escapeHtml(registration.attendeeName)}</strong>,</p>
           <p style="margin:0 0 18px; color:#475569;">
             Your registration for <strong>${escapeHtml(registration.eventTitle)}</strong> is confirmed!
-            Show the QR code scanner below (or open the attached PDF ticket) at the event gate for check-in.
+            Present your QR code or Ticket ID at the event gate for fast check-in.
           </p>
           <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:16px; margin-bottom:18px; text-align:center;">
             <div style="font-size:12px; color:#475569; text-transform:uppercase; font-weight:700;">Entry QR Code &amp; Ticket ID</div>
-            <div style="margin:12px auto;">
-              <img
-                src="cid:ticket-qr@campuspass"
-                alt="QR code for ${escapeHtml(registration.ticketCode)}"
-                width="170"
-                height="170"
-                style="display:block; margin:0 auto; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; padding:6px;"
-              />
-            </div>
+            ${qrBlock}
             <div style="font-family:monospace; font-size:20px; font-weight:700; color:#1d4ed8; margin-top:4px;">
               ${escapeHtml(registration.ticketCode)}
             </div>
@@ -170,21 +190,75 @@ function buildTicketEmailHtml(registration) {
   `;
 }
 
+async function sendViaBrevoApi(registration, pdfBuffer, qrPngBuffer) {
+  const senderEmail = env.smtpFrom || env.smtpUser;
+  if (!senderEmail || !senderEmail.includes('@') || PLACEHOLDER_VALUES.has(senderEmail.toLowerCase())) {
+    const err = new Error('Set SMTP_FROM or SMTP_USER to your Brevo-verified sender email address.');
+    err.isSmtpConfigError = true;
+    throw err;
+  }
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': env.brevoApiKey,
+    },
+    body: JSON.stringify({
+      sender: { name: 'CampusPass Events', email: senderEmail },
+      to: [{ email: registration.attendeeEmail, name: registration.attendeeName || registration.attendeeEmail }],
+      subject: `Your Ticket & QR Code for ${registration.eventTitle} (${registration.ticketCode})`,
+      htmlContent: buildTicketEmailHtml(registration, { includeInlineCid: false }),
+      attachment: [
+        {
+          name: `CampusPass-${registration.ticketCode}.pdf`,
+          content: pdfBuffer.toString('base64'),
+        },
+        {
+          name: `CampusPass-QR-${registration.ticketCode}.png`,
+          content: qrPngBuffer.toString('base64'),
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(`Brevo API error (${response.status}): ${data.message || response.statusText}`);
+  }
+
+  return {
+    sent: true,
+    mode: 'brevo',
+    messageId: data.messageId || null,
+    previewUrl: null,
+    message: `Ticket booked and email sent successfully to ${registration.attendeeEmail}.`,
+  };
+}
+
 /**
  * Sends the digital PDF ticket to the attendee's registered email address.
- * Never throws unhandled errors when throwOnError=false so bookings stay safe.
+ * Uses Brevo HTTPS API (port 443) when BREVO_API_KEY is set (for hosts like Render Free Tier that block SMTP),
+ * otherwise uses Nodemailer Gmail SMTP.
  */
 async function sendTicketEmail(registration, pdfBuffer, { throwOnError = false, req = null } = {}) {
   try {
+    const qrPngBuffer = await generateQrPngBuffer(registration.ticketCode);
+
+    if (env.nodeEnv !== 'test' && !(env.useEtherealTest && env.nodeEnv !== 'production') && hasBrevoConfigured()) {
+      return await sendViaBrevoApi(registration, pdfBuffer, qrPngBuffer);
+    }
+
     const { transporter, mode } = await getTransporter();
     const fromAddress = env.smtpFrom || env.smtpUser || 'no-reply@campuspass.edu';
-    const qrPngBuffer = await generateQrPngBuffer(registration.ticketCode);
 
     const info = await transporter.sendMail({
       from: `"CampusPass Events" <${fromAddress}>`,
       to: registration.attendeeEmail,
       subject: `Your Ticket & QR Code for ${registration.eventTitle} (${registration.ticketCode})`,
-      html: buildTicketEmailHtml(registration),
+      html: buildTicketEmailHtml(registration, { includeInlineCid: true }),
       attachments: [
         {
           filename: `qr-${registration.ticketCode}.png`,
