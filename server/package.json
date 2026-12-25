@@ -1,0 +1,39 @@
+{
+  "name": "college-event-ticketing-server",
+  "version": "1.0.0",
+  "description": "AIML 2B LG-3 College Event Ticketing and Check-in System Backend (SQLite + MongoDB)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:sqlite": "cross-env DB_PHASE=sqlite node server.js",
+    "start:mongodb": "cross-env DB_PHASE=mongodb node server.js",
+    "dev": "nodemon server.js",
+    "seed:sqlite": "node database/sqlite/seed.js",
+    "seed:mongodb": "node database/mongodb/seed.js",
+    "test:sqlite": "node ../tests/run-sqlite-tests.js",
+    "test:mongodb": "node ../tests/run-mongodb-tests.js"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cors": "^2.8.5",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-validator": "^7.2.1",
+    "google-auth-library": "^11.4.1",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.12.1",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^11.1.0",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^5.1.7"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.4",
+    "nodemon": "^3.1.9"
+  }
+}
