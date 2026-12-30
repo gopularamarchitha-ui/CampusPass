@@ -511,6 +511,83 @@
           }
         }
       ]
+    },
+    {
+      "name": "6. Delete Operations & Cleanup (All Core Resources)",
+      "item": [
+        {
+          "name": "Delete Check-in as Attendee (403 Forbidden)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/check-ins/{{checkInId}}"
+          }
+        },
+        {
+          "name": "Delete Check-in as Organiser (204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{organiserToken}}" }],
+            "url": "{{baseUrl}}/api/check-ins/{{checkInId}}"
+          }
+        },
+        {
+          "name": "Delete Ticket Type With Active Registration (409 Conflict)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{organiserToken}}" }],
+            "url": "{{baseUrl}}/api/ticket-types/{{ticketTypeId}}"
+          }
+        },
+        {
+          "name": "Delete Registration as Attendee (204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/registrations/{{registrationId}}"
+          }
+        },
+        {
+          "name": "Delete Ticket Type as Organiser (204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{organiserToken}}" }],
+            "url": "{{baseUrl}}/api/ticket-types/{{ticketTypeId}}"
+          }
+        },
+        {
+          "name": "Delete Event as Attendee (403 Forbidden)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/events/{{eventId}}"
+          }
+        },
+        {
+          "name": "Delete Event as Organiser (204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{organiserToken}}" }],
+            "url": "{{baseUrl}}/api/events/{{eventId}}"
+          }
+        },
+        {
+          "name": "Delete Club as Attendee (403 Forbidden)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{attendeeToken}}" }],
+            "url": "{{baseUrl}}/api/clubs/{{clubId}}"
+          }
+        },
+        {
+          "name": "Delete Club as Organiser (204 No Content)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{organiserToken}}" }],
+            "url": "{{baseUrl}}/api/clubs/{{clubId}}"
+          }
+        }
+      ]
     }
   ]
 }
