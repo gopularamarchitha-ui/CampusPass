@@ -330,9 +330,8 @@ async function runTests() {
       assert.ok(createdTicketCode.startsWith('TKT-'));
       assert.ok(createdQrPayload.startsWith(`CP1:${createdTicketCode}:`));
       assert.ok(reg.data.data.registration.qrDataUrl.startsWith('data:image/png;base64,'));
-      assert.strictEqual(reg.data.data.emailStatus.sent, true);
 
-      // PDF ticket download & email resend with strict ownership enforcement
+      // PDF ticket download with strict ownership enforcement
       const pdfRes = await api('GET', `/api/registrations/${createdRegId}/ticket-pdf`, { token: attendeeToken });
       assert.strictEqual(pdfRes.status, 200);
       assert.ok(pdfRes.headers.get('content-type').includes('application/pdf'));
@@ -340,13 +339,6 @@ async function runTests() {
 
       const forbiddenPdf = await api('GET', `/api/registrations/${createdRegId}/ticket-pdf`, { token: attendee2Token });
       assert.strictEqual(forbiddenPdf.status, 403);
-
-      const resendRes = await api('POST', `/api/registrations/${createdRegId}/resend-email`, { token: attendeeToken });
-      assert.strictEqual(resendRes.status, 200);
-      assert.strictEqual(resendRes.data.data.emailStatus.sent, true);
-
-      const forbiddenResend = await api('POST', `/api/registrations/${createdRegId}/resend-email`, { token: attendee2Token });
-      assert.strictEqual(forbiddenResend.status, 403);
 
       // Duplicate registration prevented (409)
       const dupReg = await api('POST', '/api/registrations', {

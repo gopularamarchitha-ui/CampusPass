@@ -237,14 +237,10 @@ async function runTests() {
       createdRegId = reg.data.data.registration.id;
       createdTicketCode = reg.data.data.registration.ticketCode;
       assert.ok(reg.data.data.registration.qrDataUrl.startsWith('data:image/png;base64,'));
-      assert.strictEqual(reg.data.data.emailStatus.sent, true);
 
       const pdfRes = await api('GET', `/api/registrations/${createdRegId}/ticket-pdf`, { token: attendeeToken });
       assert.strictEqual(pdfRes.status, 200);
       assert.strictEqual(pdfRes.buffer.subarray(0, 5).toString('ascii'), '%PDF-');
-
-      const resendRes = await api('POST', `/api/registrations/${createdRegId}/resend-email`, { token: attendeeToken });
-      assert.strictEqual(resendRes.status, 200);
 
       const dup = await api('POST', '/api/registrations', {
         token: attendeeToken,

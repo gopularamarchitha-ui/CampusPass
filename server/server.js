@@ -2,7 +2,6 @@ const env = require('./config/env');
 const app = require('./app');
 const { connectSQLite } = require('./database/sqlite/connection');
 const { setActivePhase } = require('./services/repoFactory');
-const { logSmtpStartupStatus } = require('./utils/emailService');
 
 async function startServer() {
   try {
@@ -16,8 +15,6 @@ async function startServer() {
       await connectSQLite();
       console.log(`[DB] Connected to SQLite at ${env.sqliteDbPath} (Phase 1)`);
     }
-
-    logSmtpStartupStatus();
 
     app.listen(env.port, () => {
       console.log(`[Server] Running on http://localhost:${env.port} | Phase: ${env.dbPhase}`);

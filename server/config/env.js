@@ -3,12 +3,6 @@ const dotenv = require('dotenv');
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-const smtpHost = (process.env.SMTP_HOST || '').trim();
-const rawSmtpPass = (process.env.SMTP_PASS || '').trim();
-const smtpPass = smtpHost.toLowerCase().includes('gmail')
-  ? rawSmtpPass.replace(/\s+/g, '')
-  : rawSmtpPass;
-
 const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -21,14 +15,6 @@ const env = {
   maxPosterSizeMb: Number(process.env.MAX_POSTER_SIZE_MB) || 2,
   uploadDir: path.resolve(__dirname, '..', process.env.UPLOAD_DIR || './uploads/posters'),
   logsDir: path.resolve(__dirname, '../logs'),
-  smtpHost,
-  smtpPort: Number(process.env.SMTP_PORT) || 587,
-  smtpSecure: String(process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',
-  smtpUser: (process.env.SMTP_USER || '').trim(),
-  smtpPass,
-  smtpFrom: (process.env.SMTP_FROM || '').trim(),
-  brevoApiKey: (process.env.BREVO_API_KEY || '').trim(),
-  useEtherealTest: String(process.env.USE_ETHEREAL_TEST || 'false').toLowerCase() === 'true',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
 };
 

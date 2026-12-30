@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Calendar, MapPin, Building2, Clock, Ticket, ArrowLeft, CheckCircle2, Sparkles, Users, Download, Mail } from 'lucide-react';
+import { Calendar, MapPin, Building2, Clock, Ticket, ArrowLeft, CheckCircle2, Sparkles, Users, Download } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import StatusBadge from '../components/StatusBadge';
 import AlertBanner from '../components/AlertBanner';
@@ -21,8 +21,6 @@ export default function EventDetailsPage() {
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
   const [existingRegistration, setExistingRegistration] = useState(null);
-  const [emailStatus, setEmailStatus] = useState(null);
-  const [resending, setResending] = useState(false);
 
   async function fetchDetails() {
     setLoading(true);
@@ -73,35 +71,11 @@ export default function EventDetailsPage() {
         ticketTypeId: selectedTicketId,
       });
       setConfirmation(res.data.data.registration);
-      setEmailStatus(res.data.data.emailStatus || null);
       await fetchDetails();
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not complete registration.'));
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleResendEmail(activeReg) {
-    setResending(true);
-    setError('');
-    try {
-      const res = await api.post(`/registrations/${activeReg.id}/resend-email`);
-      setEmailStatus(
-        res.data.data?.emailStatus || {
-          sent: true,
-          mode: 'smtp',
-          message: res.data.message || `Ticket email sent successfully to ${activeReg.attendeeEmail}.`,
-        }
-      );
-    } catch (err) {
-      setEmailStatus({
-        sent: false,
-        mode: 'failed',
-        message: extractErrorMessage(err, 'Email delivery failed. Please check SMTP configuration or try again.'),
-      });
-    } finally {
-      setResending(false);
     }
   }
 
@@ -249,38 +223,6 @@ export default function EventDetailsPage() {
                       )}
                     </div>
 
-                    {emailStatus && (
-                      <div
-                        style={{
-                          fontSize: '0.84rem',
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: 8,
-                          flexWrap: 'wrap',
-                          padding: '10px 12px',
-                          borderRadius: 8,
-                          background: emailStatus.sent ? '#ecfdf5' : '#fffbeb',
-                          border: `1px solid ${emailStatus.sent ? '#a7f3d0' : '#fde68a'}`,
-                          color: emailStatus.sent ? '#065f46' : '#92400e',
-                        }}
-                      >
-                        <Mail size={15} style={{ marginTop: 2, flexShrink: 0 }} />
-                        <div style={{ flex: 1 }}>
-                          <div>{emailStatus.message}</div>
-                          {!emailStatus.sent && emailStatus.error && emailStatus.error !== emailStatus.message && (
-                            <div style={{ fontSize: '0.78rem', marginTop: 3, opacity: 0.9 }}>
-                              Reason: {emailStatus.error}
-                            </div>
-                          )}
-                          {emailStatus.previewUrl && (
-                            <a href={emailStatus.previewUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
-                              Open Email Preview
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       <button
                         type="button"
@@ -288,14 +230,6 @@ export default function EventDetailsPage() {
                         onClick={() => downloadTicketPdfFile(activeReg.id, activeReg.ticketCode)}
                       >
                         <Download size={14} /> Download PDF Ticket
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        disabled={resending}
-                        onClick={() => handleResendEmail(activeReg)}
-                      >
-                        <Mail size={14} /> {resending ? 'Sending...' : 'Resend Email'}
                       </button>
                       <Link to="/attendee" className="btn btn-soft btn-sm">
                         View My Tickets

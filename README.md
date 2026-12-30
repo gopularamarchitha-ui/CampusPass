@@ -89,17 +89,6 @@ JWT_SECRET=replace_with_a_long_random_secret_key_at_least_32_chars
 JWT_EXPIRES_IN=7d
 MAX_POSTER_SIZE_MB=2
 UPLOAD_DIR=./uploads/posters
-
-# Email / SMTP Configuration (Nodemailer - Gmail SMTP with App Password)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=your_email@gmail.com
-SMTP_PASS=your_16_char_gmail_app_password
-SMTP_FROM=your_email@gmail.com
-# Optional HTTPS email API (recommended for Render Free Tier where SMTP ports 587/465 are blocked):
-BREVO_API_KEY=your_brevo_api_key
-USE_ETHEREAL_TEST=false
 ```
 
 ---
@@ -180,7 +169,6 @@ All seeded demo accounts use the password **`Demo@1234`**:
 | `GET` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) |
 | `GET` | `/api/registrations/:id/ticket-pdf` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`, `ticketPdf`) |
 | `POST` | `/api/registrations` | JWT | `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) / Srisanth (`registrationValidator`) |
-| `POST` | `/api/registrations/:id/resend-email` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`, `emailService`) / Architha (`registrationController`) |
 | `PUT` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) / Srisanth (`registrationValidator`) |
 | `DELETE` | `/api/registrations/:id` | JWT | `admin`, event `organiser`, owner `attendee` | Navya (`registrationRoutes`) / Architha (`registrationController`) |
 | `GET` | `/api/check-ins` | JWT | `admin`, owning `organiser` | Navya (`checkInRoutes`) / Architha (`checkInController`) |
@@ -217,5 +205,4 @@ npm run test:mongodb    # Runs 8 Phase 2 MongoDB integration suites
 
 ## Known Limitations
 - Payment gateway settlement is out of scope; ticket prices are tracked for display and reporting.
-- Real Gmail email delivery requires `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and a Gmail App Password (`SMTP_PASS`) configured in `.env`; if SMTP credentials are missing, bookings still confirm and the user is notified so they can download the PDF or retry **Resend Email** once SMTP is configured.
 - Each member should commit their assigned files on their own GitHub branch using their own Git account.

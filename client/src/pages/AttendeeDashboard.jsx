@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Ticket, Calendar, MapPin, Compass, Copy, Check, CheckCircle2, Download, Mail, User } from 'lucide-react';
+import { Ticket, Calendar, MapPin, Compass, Copy, Check, CheckCircle2, Download, User } from 'lucide-react';
 import DashboardLayout from '../layouts/DashboardLayout';
 import AlertBanner from '../components/AlertBanner';
 import StatusBadge from '../components/StatusBadge';
@@ -68,24 +68,6 @@ export default function AttendeeDashboard() {
     }
   }
 
-  async function handleResendEmail(reg) {
-    setBusyActionId(`mail-${reg.id}`);
-    setNotice({ type: '', text: '' });
-    try {
-      const res = await api.post(`/registrations/${reg.id}/resend-email`);
-      const previewUrl = res.data.data?.emailStatus?.previewUrl;
-      const msg = res.data.message || `Ticket email sent successfully to ${reg.attendeeEmail}.`;
-      setNotice({
-        type: 'success',
-        text: previewUrl ? `${msg} (Dev preview: ${previewUrl})` : msg,
-      });
-    } catch (err) {
-      setNotice({ type: 'error', text: extractErrorMessage(err, 'Email delivery failed. Could not resend ticket email.') });
-    } finally {
-      setBusyActionId(null);
-    }
-  }
-
   function handleCopyCode(regId, code) {
     navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedId(regId);
@@ -102,7 +84,7 @@ export default function AttendeeDashboard() {
   return (
     <DashboardLayout
       title="Attendee Portal"
-      subtitle="View your digital event passes, download PDF tickets, or resend them to your email."
+      subtitle="View your digital event passes and download PDF tickets."
       navItems={NAV_ITEMS}
       activeTab={tab}
       onSelectTab={setTab}
@@ -265,15 +247,6 @@ export default function AttendeeDashboard() {
                           >
                             <Download size={14} />{' '}
                             {busyActionId === `pdf-${reg.id}` ? 'Downloading...' : 'Download PDF'}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-soft btn-sm"
-                            disabled={busyActionId === `mail-${reg.id}`}
-                            onClick={() => handleResendEmail(reg)}
-                          >
-                            <Mail size={14} />{' '}
-                            {busyActionId === `mail-${reg.id}` ? 'Sending...' : 'Resend Email'}
                           </button>
                         </>
                       )}

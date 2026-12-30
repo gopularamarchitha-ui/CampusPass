@@ -6,7 +6,6 @@ const { sendSuccess } = require('../utils/response');
 const { getRepos } = require('../services/repoFactory');
 const { buildQrPayload, generateQrDataUrl } = require('../utils/ticketQr');
 const { generateTicketPdfBuffer } = require('../utils/ticketPdf');
-const { sendTicketEmail } = require('../utils/emailService');
 
 async function assertCanAccessRegistration(repos, registration, user) {
   if (user.role === 'attendee' && String(registration.userId) !== String(user.id)) {
@@ -88,22 +87,8 @@ async function createRegistration(req, res, next) {
 
     const enriched = await enrichWithQr(registration);
 
-    let emailStatus;
-    try {
-      const pdfBuffer = await generateTicketPdfBuffer(registration);
-      emailStatus = await sendTicketEmail(registration, pdfBuffer, { throwOnError: false, req });
-    } catch (pdfOrMailErr) {
-      emailStatus = {
-        sent: false,
-        mode: 'failed',
-        error: pdfOrMailErr.message,
-        message: 'Ticket booked, but email delivery failed. You can download your PDF or resend the email.',
-      };
-    }
-
     return sendSuccess(res, 201, 'Event registration confirmed.', {
       registration: enriched,
-      emailStatus,
     });
   } catch (err) {
     return next(err);
@@ -127,43 +112,6 @@ async function downloadTicketPdf(req, res, next) {
       `attachment; filename="CampusPass-${registration.ticketCode}.pdf"`
     );
     return res.status(200).send(pdfBuffer);
-  } catch (err) {
-    return next(err);
-  }
-}
-
-async function resendTicketEmail(req, res, next) {
-  try {
-    const repos = getRepos();
-    const registration = await repos.registrations.findById(req.params.id);
-    if (!registration) {
-      return next(new AppError('Registration not found.', 404));
-    }
-
-    await assertCanAccessRegistration(repos, registration, req.user);
-
-    if (registration.status !== 'confirmed') {
-      return next(new AppError('Only confirmed registrations can be emailed as tickets.', 400));
-    }
-
-    const pdfBuffer = await generateTicketPdfBuffer(registration);
-    const emailStatus = await sendTicketEmail(registration, pdfBuffer, { throwOnError: false, req });
-
-    if (!emailStatus.sent) {
-      return next(
-        new AppError(
-          `Email delivery failed: ${emailStatus.error || 'SMTP unavailable'}. Your ticket booking is intact—you can download the PDF or try Resend Email again.`,
-          502
-        )
-      );
-    }
-
-    const resendMessage =
-      emailStatus.mode === 'smtp' || emailStatus.mode === 'brevo'
-        ? `Ticket email sent successfully to ${registration.attendeeEmail}.`
-        : emailStatus.message;
-
-    return sendSuccess(res, 200, resendMessage, { emailStatus });
   } catch (err) {
     return next(err);
   }
@@ -244,7 +192,6 @@ module.exports = {
   getRegistrationById,
   createRegistration,
   downloadTicketPdf,
-  resendTicketEmail,
   updateRegistration,
   deleteRegistration,
 };
