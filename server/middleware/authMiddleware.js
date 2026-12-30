@@ -60,3 +60,4 @@ async function optionalAuthenticate(req, res, next) {
 
 authenticate.optional = optionalAuthenticate;
 module.exports = authenticate;
+// Verified JWT authentication middleware
