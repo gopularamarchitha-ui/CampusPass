@@ -1,9 +1,15 @@
+import { useEffect, useState } from 'react';
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { Calendar, Building2, ArrowRight } from 'lucide-react';
 
 export default function PosterCard3D({ poster, position, onSelect }) {
   const prefersReducedMotion = useReducedMotion();
   const isCenter = position === 'center';
+  const [imgSrc, setImgSrc] = useState(poster.imageUrl);
+
+  useEffect(() => {
+    setImgSrc(poster.imageUrl);
+  }, [poster.imageUrl]);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -74,10 +80,15 @@ export default function PosterCard3D({ poster, position, onSelect }) {
           }}
         >
           <img
-            src={poster.imageUrl}
+            src={imgSrc}
             alt={poster.title}
             className="poster-card-img"
             loading="eager"
+            onError={() => {
+              if (poster.fallbackImageUrl && imgSrc !== poster.fallbackImageUrl) {
+                setImgSrc(poster.fallbackImageUrl);
+              }
+            }}
           />
           <div className="poster-card-scrim" />
 

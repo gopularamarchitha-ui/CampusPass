@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, MapPin, Users, Building2, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
@@ -7,6 +8,10 @@ import { useAuth } from '../context/AuthContext';
 
 export default function EventCard({ event, isRegistered = false }) {
   const { user } = useAuth();
+  const [posterFailed, setPosterFailed] = useState(false);
+  useEffect(() => {
+    setPosterFailed(false);
+  }, [event.posterPath]);
   const canRegister = !user || user.role === 'attendee';
   const eventDt = new Date(event.eventDate);
   const formattedDate = eventDt.toLocaleDateString(undefined, {
@@ -54,11 +59,12 @@ export default function EventCard({ event, isRegistered = false }) {
           position: 'relative',
         }}
       >
-        {event.posterPath ? (
+        {event.posterPath && !posterFailed ? (
           <img
             src={event.posterPath}
             alt={`${event.title} poster`}
             loading="lazy"
+            onError={() => setPosterFailed(true)}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (

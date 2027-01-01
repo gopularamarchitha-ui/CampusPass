@@ -92,6 +92,7 @@ function buildPosterItems(events = []) {
       clubName: event.clubName || fallback.clubName,
       dateLabel: formatShortDate(event.eventDate),
       imageUrl: event.posterPath || fallback.imageUrl,
+      fallbackImageUrl: fallback.imageUrl,
       targetPath: `/events/${event.id}`,
     };
   });

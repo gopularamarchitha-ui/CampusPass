@@ -21,6 +21,11 @@ export default function EventDetailsPage() {
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
   const [existingRegistration, setExistingRegistration] = useState(null);
+  const [posterFailed, setPosterFailed] = useState(false);
+
+  useEffect(() => {
+    setPosterFailed(false);
+  }, [event?.posterPath]);
 
   async function fetchDetails() {
     setLoading(true);
@@ -110,10 +115,11 @@ export default function EventDetailsPage() {
                   position: 'relative',
                 }}
               >
-                {event.posterPath ? (
+                {event.posterPath && !posterFailed ? (
                   <img
                     src={event.posterPath}
                     alt={`${event.title} poster`}
+                    onError={() => setPosterFailed(true)}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                 ) : (
